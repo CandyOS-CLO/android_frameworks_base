@@ -7656,6 +7656,10 @@ public final class Settings {
         public static final String NOTIFICATION_SOUND_VIB_SCREEN_ON =
                 "notification_sound_vib_screen_on";
 
+        /** How long a pop-up notification stays, in milliseconds. 5000 by default. */
+        @Hide
+        public static final String HEADS_UP_TIMEOUT = "heads_up_timeout";
+
         /** Whether to show the Dynamic Island in the status bar. Off by default. */
         @Hide
         public static final String STATUS_BAR_SHOW_DYNAMIC_ISLAND =

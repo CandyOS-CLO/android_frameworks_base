@@ -23,6 +23,8 @@ import android.content.res.Resources;
 import android.database.ContentObserver;
 import android.graphics.Region;
 import android.os.Handler;
+import android.os.UserHandle;
+import android.provider.Settings;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.Log;
@@ -127,7 +129,8 @@ public class HeadsUpManagerImpl
     private final int mMinimumDisplayTimeDefault;
     private final int mMinimumDisplayTimeForUserInitiated;
     private final int mStickyForSomeTimeAutoDismissTime;
-    private final int mAutoDismissTime;
+    private final int mDefaultAutoDismissTime;
+    private int mAutoDismissTime;
     private final DelayableExecutor mExecutor;
 
     private final int mExtensionTime;
@@ -158,6 +161,13 @@ public class HeadsUpManagerImpl
 
     // Used for determining the region for touch interaction
     private final Region mTouchableRegion = new Region();
+
+    private void updateAutoDismissTime() {
+        final int timeout = Settings.System.getIntForUser(mContext.getContentResolver(),
+                Settings.System.HEADS_UP_TIMEOUT, mDefaultAutoDismissTime,
+                UserHandle.USER_CURRENT);
+        mAutoDismissTime = timeout > 0 ? timeout : mDefaultAutoDismissTime;
+    }
 
     private static void debugLog(String s) {
         if (DEBUG) {
@@ -217,7 +227,8 @@ public class HeadsUpManagerImpl
                 R.integer.heads_up_notification_minimum_time_for_user_initiated);
         mStickyForSomeTimeAutoDismissTime = resources.getInteger(
                 R.integer.sticky_heads_up_notification_time);
-        mAutoDismissTime = resources.getInteger(R.integer.heads_up_notification_decay);
+        mDefaultAutoDismissTime = resources.getInteger(R.integer.heads_up_notification_decay);
+        updateAutoDismissTime();
         mExtensionTime = resources.getInteger(R.integer.ambient_notification_extension_time);
         mTouchAcceptanceDelay = resources.getInteger(R.integer.touch_acceptance_delay);
         mSnoozedPackages = new ArrayMap<>();
@@ -241,6 +252,16 @@ public class HeadsUpManagerImpl
                 globalSettings.getUriFor(SETTING_HEADS_UP_SNOOZE_LENGTH_MS),
                 /* notifyForDescendants= */ false,
                 settingsObserver);
+        context.getContentResolver().registerContentObserver(
+                Settings.System.getUriFor(Settings.System.HEADS_UP_TIMEOUT),
+                /* notifyForDescendants= */ false,
+                new ContentObserver(handler) {
+                    @Override
+                    public void onChange(boolean selfChange) {
+                        updateAutoDismissTime();
+                    }
+                },
+                UserHandle.USER_ALL);
 
         statusBarStateController.addCallback(mStatusBarStateListener);
         updateResources();
