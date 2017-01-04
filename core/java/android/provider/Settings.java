@@ -13746,6 +13746,14 @@ public final class Settings {
         public static final String ACCESSIBILITY_MOUSE_KEYS_ENABLED =
                 "accessibility_mouse_keys_enabled";
 
+        /** Zero disables the indicator. Legacy direction modes 1–3 all enable it. */
+        @Hide
+        public static final String NETWORK_TRAFFIC_MODE = "network_traffic_mode";
+
+        /** Hide the traffic indicator when both directions are below 1 KB/s. */
+        @Hide
+        public static final String NETWORK_TRAFFIC_AUTOHIDE = "network_traffic_autohide";
+
         /**
          * The current float acceleration value for mouse keys movement.
          */
