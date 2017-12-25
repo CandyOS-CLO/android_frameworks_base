@@ -647,6 +647,10 @@ public class PhoneWindowManager implements WindowManagerPolicy {
     boolean mVolBtnMusicControls;
     boolean mVolBtnLongPress;
 
+    // Whether a volume button wakes the screen, and the button that last did
+    private boolean mWakeOnVolumeKeyPress;
+    private int mVolumeWakeKey = PENDING_KEY_NULL;
+
     private boolean mTorchGesture;
 
     @TrackedField(proto = KEYGUARD_OCCLUDED_PENDING)
@@ -996,6 +1000,9 @@ public class PhoneWindowManager implements WindowManagerPolicy {
                     UserHandle.USER_ALL);
             resolver.registerContentObserver(Settings.System.getUriFor(
                     Settings.System.VOLBTN_MUSIC_CONTROLS), false, this,
+                    UserHandle.USER_ALL);
+            resolver.registerContentObserver(Settings.System.getUriFor(
+                    Settings.System.VOLUME_ROCKER_WAKE), false, this,
                     UserHandle.USER_ALL);
             updateSettings();
         }
@@ -3177,6 +3184,9 @@ public class PhoneWindowManager implements WindowManagerPolicy {
             mVolBtnMusicControls = Settings.System.getIntForUser(resolver,
                     Settings.System.VOLBTN_MUSIC_CONTROLS, 0,
                     UserHandle.USER_CURRENT) == 1;
+            mWakeOnVolumeKeyPress = Settings.System.getIntForUser(resolver,
+                    Settings.System.VOLUME_ROCKER_WAKE, 0,
+                    UserHandle.USER_CURRENT) == 1;
 
             kidsModeEnabled = Settings.Secure.getIntForUser(resolver,
                     Settings.Secure.NAV_BAR_KIDS_MODE, 0, UserHandle.USER_CURRENT) == 1;
@@ -4939,6 +4949,20 @@ public class PhoneWindowManager implements WindowManagerPolicy {
                                 event, AudioManager.USE_DEFAULT_STREAM_TYPE, false);
                         break;
                     }
+                    mVolumeWakeKey = PENDING_KEY_NULL;
+                    if (mWakeOnVolumeKeyPress && !interactive && !isInjected && !isInCall
+                            && !mIsDeviceInPocket && !isMusicActive()) {
+                        // Only wake the screen, the volume stays as it is.
+                        isWakeKey = true;
+                        mVolumeWakeKey = keyCode;
+                        result &= ~ACTION_PASS_TO_USER;
+                        break;
+                    }
+                } else if (keyCode == mVolumeWakeKey) {
+                    // The press already woke the screen, so drop its release too.
+                    mVolumeWakeKey = PENDING_KEY_NULL;
+                    result &= ~ACTION_PASS_TO_USER;
+                    break;
                 }
                 if (mUseTvRouting || mHandleVolumeKeysInWM) {
                     // Defer special key handlings to

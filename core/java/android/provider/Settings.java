@@ -7673,6 +7673,10 @@ public final class Settings {
         public static final String LOCKSCREEN_SHOW_CUSTOM_CARRIER_TEXT =
                 "lockscreen_show_custom_carrier_text";
 
+        /** Whether a volume button wakes the screen. Off by default. */
+        @Hide
+        public static final String VOLUME_ROCKER_WAKE = "volume_rocker_wake";
+
         /** Whether to show the Dynamic Island in the status bar. Off by default. */
         @Hide
         public static final String STATUS_BAR_SHOW_DYNAMIC_ISLAND =
