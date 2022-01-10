@@ -7660,6 +7660,10 @@ public final class Settings {
         @Hide
         public static final String HEADS_UP_TIMEOUT = "heads_up_timeout";
 
+        /** Whether unlocking with a fingerprint or face shows the ripple. 1 by default. */
+        @Hide
+        public static final String ENABLE_RIPPLE_EFFECT = "enable_ripple_effect";
+
         /** Whether to show the Dynamic Island in the status bar. Off by default. */
         @Hide
         public static final String STATUS_BAR_SHOW_DYNAMIC_ISLAND =

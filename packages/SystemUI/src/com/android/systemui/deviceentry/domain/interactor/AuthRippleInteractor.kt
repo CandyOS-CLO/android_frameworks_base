@@ -17,6 +17,7 @@ package com.android.systemui.deviceentry.domain.interactor
 
 import android.graphics.PointF
 import android.hardware.biometrics.BiometricSourceType
+import android.provider.Settings
 import com.android.systemui.auth.biometrics.fingerprint.udfps.interactor.DeviceEntryUdfpsInteractor
 import com.android.systemui.biometrics.data.repository.FacePropertyRepository
 import com.android.systemui.biometrics.domain.interactor.PeripheralFpsInteractor
@@ -25,6 +26,7 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
 import com.android.systemui.keyguard.shared.model.BiometricUnlockSource
+import com.android.systemui.shared.settings.data.repository.SystemSettingsRepository
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -56,6 +58,7 @@ constructor(
     sideFpsSensorInteractor: SideFpsSensorInteractor,
     facePropertyRepository: FacePropertyRepository,
     peripheralFpsInteractor: PeripheralFpsInteractor,
+    systemSettingsRepository: SystemSettingsRepository,
     @Background private val backgroundScope: CoroutineScope,
 ) {
     private val successfulEntryFromDeviceEntryIcon: Flow<Unit> =
@@ -121,6 +124,15 @@ constructor(
             source
         }
 
+    private val isUnlockRippleEnabled: StateFlow<Boolean> =
+        systemSettingsRepository
+            .boolSetting(Settings.System.ENABLE_RIPPLE_EFFECT, defaultValue = true)
+            .stateIn(
+                scope = backgroundScope,
+                started = SharingStarted.Eagerly,
+                initialValue = true,
+            )
+
     val showUnlockRipple: Flow<BiometricUnlockSource?> =
         merge(
                 showUnlockRippleFromDeviceEntryIcon,
@@ -131,6 +143,7 @@ constructor(
                 rippleEvents.trySend(AuthRippleEvent.PlayUnlockRipple)
                 it
             }
+            .filter { isUnlockRippleEnabled.value }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val sensorOrigin: StateFlow<PointF> =
