@@ -7651,6 +7651,11 @@ public final class Settings {
                     context.getOpPackageName(), false);
         }
 
+        /** Whether notifications sound and vibrate while the screen is on. 1 by default. */
+        @Hide
+        public static final String NOTIFICATION_SOUND_VIB_SCREEN_ON =
+                "notification_sound_vib_screen_on";
+
         /** Whether to show the Dynamic Island in the status bar. Off by default. */
         @Hide
         public static final String STATUS_BAR_SHOW_DYNAMIC_ISLAND =

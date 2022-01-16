@@ -305,6 +305,9 @@ public final class NotificationAttentionHelper {
     private final PolitenessStrategy mStrategy;
     private int mCurrentWorkProfileId = UserHandle.USER_NULL;
 
+    // Whether notifications may sound and vibrate while the screen is on
+    private volatile boolean mSoundVibScreenOn = true;
+
     private final int mCooldownPoliteMillis;
     private final int mCooldownMuteMillis;
     private final int mCooldownVolumePolitePercentage;
@@ -481,6 +484,9 @@ public final class NotificationAttentionHelper {
         mContext.getContentResolver().registerContentObserver(
                 SettingsObserver.NOTIFICATION_LIGHT_PULSE_URI, false, mSettingsObserver,
                 UserHandle.USER_ALL);
+        mContext.getContentResolver().registerContentObserver(
+                SettingsObserver.NOTIFICATION_SOUND_VIB_SCREEN_ON_URI, false, mSettingsObserver,
+                UserHandle.USER_ALL);
 
         if (favoritesIncomingCallLights()) {
             mContext.getContentResolver()
@@ -512,6 +518,7 @@ public final class NotificationAttentionHelper {
     }
 
     private void loadUserSettings() {
+        updateSoundVibScreenOn();
         boolean pulseEnabled = Settings.System.getIntForUser(mContext.getContentResolver(),
                 Settings.System.NOTIFICATION_LIGHT_PULSE, 0, UserHandle.USER_CURRENT) != 0;
         synchronized (mLock) {
@@ -690,7 +697,7 @@ public final class NotificationAttentionHelper {
         }
 
         if (aboveThreshold && isNotificationForCurrentUser(record, signals)) {
-            if (mSystemReady && mAudioManager != null) {
+            if (!isMutedByScreenOn(record) && mSystemReady && mAudioManager != null) {
                 Uri soundUri = record.getSound();
                 hasValidSound = soundUri != null && !Uri.EMPTY.equals(soundUri);
                 VibrationEffect vibration = record.getVibration();
@@ -877,6 +884,24 @@ public final class NotificationAttentionHelper {
             return PolitenessStrategy.POLITE_STATE_DEFAULT;
         }
         return mStrategy.getPolitenessState(record);
+    }
+
+    private boolean isMutedByScreenOn(final NotificationRecord record) {
+        if (!mScreenOn || mSoundVibScreenOn) {
+            return false;
+        }
+        // Calls and alarms still have to be heard.
+        final Notification n = record.getNotification();
+        return (record.getFlags() & Notification.FLAG_INSISTENT) == 0
+                && !Notification.CATEGORY_CALL.equals(n.category)
+                && !Notification.CATEGORY_ALARM.equals(n.category)
+                && !n.isStyle(Notification.CallStyle.class);
+    }
+
+    private void updateSoundVibScreenOn() {
+        mSoundVibScreenOn = Settings.System.getIntForUser(mContext.getContentResolver(),
+                Settings.System.NOTIFICATION_SOUND_VIB_SCREEN_ON, 1,
+                UserHandle.USER_CURRENT) != 0;
     }
 
     boolean isInsistentUpdate(final NotificationRecord record) {
@@ -2258,12 +2283,17 @@ public final class NotificationAttentionHelper {
                 Settings.System.NOTIFICATION_COOLDOWN_ALL);
         private static final Uri NOTIFICATION_COOLDOWN_VIBRATE_UNLOCKED_URI =
                 Settings.System.getUriFor(Settings.System.NOTIFICATION_COOLDOWN_VIBRATE_UNLOCKED);
+        private static final Uri NOTIFICATION_SOUND_VIB_SCREEN_ON_URI =
+                Settings.System.getUriFor(Settings.System.NOTIFICATION_SOUND_VIB_SCREEN_ON);
         public SettingsObserver() {
             super(null);
         }
 
         @Override
         public void onChange(boolean selfChange, Uri uri) {
+            if (NOTIFICATION_SOUND_VIB_SCREEN_ON_URI.equals(uri)) {
+                updateSoundVibScreenOn();
+            }
             if (NOTIFICATION_LIGHT_PULSE_URI.equals(uri)) {
                 boolean pulseEnabled = Settings.System.getIntForUser(
                         mContext.getContentResolver(),
