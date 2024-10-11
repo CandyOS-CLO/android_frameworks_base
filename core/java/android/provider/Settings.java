@@ -7664,6 +7664,10 @@ public final class Settings {
         @Hide
         public static final String ENABLE_RIPPLE_EFFECT = "enable_ripple_effect";
 
+        /** Whether the lock screen status bar shows the carrier name. 1 by default. */
+        @Hide
+        public static final String LOCKSCREEN_SHOW_CARRIER = "lockscreen_show_carrier";
+
         /** Whether to show the Dynamic Island in the status bar. Off by default. */
         @Hide
         public static final String STATUS_BAR_SHOW_DYNAMIC_ISLAND =

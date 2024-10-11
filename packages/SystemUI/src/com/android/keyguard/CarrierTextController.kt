@@ -15,7 +15,10 @@
  */
 package com.android.keyguard
 
+import android.database.ContentObserver
 import android.hardware.display.DisplayManager
+import android.os.UserHandle
+import android.provider.Settings
 import android.text.TextUtils
 import android.view.Display
 import android.view.View
@@ -40,7 +43,19 @@ constructor(view: CarrierText, carrierTextManagerBuilder: CarrierTextManager.Bui
     private val carrierTextCallback: CarrierTextManager.CarrierTextCallback =
         object : CarrierTextManager.CarrierTextCallback {
             override fun updateCarrierInfo(info: CarrierTextManager.CarrierTextCallbackInfo) {
-                mView.text = info.carrierText
+                lastInfo = info
+                updateText()
+            }
+        }
+
+    private var lastInfo: CarrierTextManager.CarrierTextCallbackInfo? = null
+    private var showCarrier = true
+
+    private val settingsObserver =
+        object : ContentObserver(mView.context.mainThreadHandler) {
+            override fun onChange(selfChange: Boolean) {
+                updateSettings()
+                updateText()
             }
         }
 
@@ -65,6 +80,13 @@ constructor(view: CarrierText, carrierTextManagerBuilder: CarrierTextManager.Bui
     }
 
     public override fun onViewAttached() {
+        mView.context.contentResolver.registerContentObserver(
+            Settings.System.getUriFor(Settings.System.LOCKSCREEN_SHOW_CARRIER),
+            false,
+            settingsObserver,
+            UserHandle.USER_ALL,
+        )
+        updateSettings()
         carrierTextManager.setListening(carrierTextCallback)
         displayManager?.registerDisplayListener(displayListener, null)
         mView.setOnVisibilityChangedListener(visibilityListener)
@@ -75,9 +97,26 @@ constructor(view: CarrierText, carrierTextManagerBuilder: CarrierTextManager.Bui
 
     public override fun onViewDetached() {
         carrierTextManager.setListening(null)
+        mView.context.contentResolver.unregisterContentObserver(settingsObserver)
         displayManager?.unregisterDisplayListener(displayListener)
         mView.setOnVisibilityChangedListener(null)
         mView.setSelected(false)
+    }
+
+    private fun updateSettings() {
+        val resolver = mView.context.contentResolver
+        showCarrier =
+            Settings.System.getIntForUser(
+                resolver,
+                Settings.System.LOCKSCREEN_SHOW_CARRIER,
+                1,
+                UserHandle.USER_CURRENT,
+            ) != 0
+    }
+
+    private fun updateText() {
+        val info = lastInfo ?: return
+        mView.text = if (showCarrier) info.carrierText else ""
     }
 
     private fun onVisibilityChanged(visibility: Int) {
