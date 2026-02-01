@@ -7668,6 +7668,11 @@ public final class Settings {
         @Hide
         public static final String LOCKSCREEN_SHOW_CARRIER = "lockscreen_show_carrier";
 
+        /** Text that replaces the carrier name on the lock screen. Unset by default. */
+        @Hide
+        public static final String LOCKSCREEN_SHOW_CUSTOM_CARRIER_TEXT =
+                "lockscreen_show_custom_carrier_text";
+
         /** Whether to show the Dynamic Island in the status bar. Off by default. */
         @Hide
         public static final String STATUS_BAR_SHOW_DYNAMIC_ISLAND =

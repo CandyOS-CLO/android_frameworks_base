@@ -50,6 +50,7 @@ constructor(view: CarrierText, carrierTextManagerBuilder: CarrierTextManager.Bui
 
     private var lastInfo: CarrierTextManager.CarrierTextCallbackInfo? = null
     private var showCarrier = true
+    private var customText: String? = null
 
     private val settingsObserver =
         object : ContentObserver(mView.context.mainThreadHandler) {
@@ -80,12 +81,14 @@ constructor(view: CarrierText, carrierTextManagerBuilder: CarrierTextManager.Bui
     }
 
     public override fun onViewAttached() {
-        mView.context.contentResolver.registerContentObserver(
-            Settings.System.getUriFor(Settings.System.LOCKSCREEN_SHOW_CARRIER),
-            false,
-            settingsObserver,
-            UserHandle.USER_ALL,
-        )
+        for (key in SETTINGS) {
+            mView.context.contentResolver.registerContentObserver(
+                Settings.System.getUriFor(key),
+                false,
+                settingsObserver,
+                UserHandle.USER_ALL,
+            )
+        }
         updateSettings()
         carrierTextManager.setListening(carrierTextCallback)
         displayManager?.registerDisplayListener(displayListener, null)
@@ -112,11 +115,24 @@ constructor(view: CarrierText, carrierTextManagerBuilder: CarrierTextManager.Bui
                 1,
                 UserHandle.USER_CURRENT,
             ) != 0
+        customText =
+            Settings.System.getStringForUser(
+                    resolver,
+                    Settings.System.LOCKSCREEN_SHOW_CUSTOM_CARRIER_TEXT,
+                    UserHandle.USER_CURRENT,
+                )
+                ?.takeIf { it.isNotBlank() }
     }
 
     private fun updateText() {
         val info = lastInfo ?: return
-        mView.text = if (showCarrier) info.carrierText else ""
+        mView.text =
+            when {
+                !showCarrier -> ""
+                // Messages about a missing SIM, airplane mode or a satellite link stay as they are.
+                !info.anySimReady || info.airplaneMode || info.isInSatelliteMode -> info.carrierText
+                else -> customText ?: info.carrierText
+            }
     }
 
     private fun onVisibilityChanged(visibility: Int) {
@@ -139,5 +155,13 @@ constructor(view: CarrierText, carrierTextManagerBuilder: CarrierTextManager.Bui
             } else {
                 TextUtils.TruncateAt.END
             }
+    }
+
+    private companion object {
+        val SETTINGS =
+            listOf(
+                Settings.System.LOCKSCREEN_SHOW_CARRIER,
+                Settings.System.LOCKSCREEN_SHOW_CUSTOM_CARRIER_TEXT,
+            )
     }
 }
