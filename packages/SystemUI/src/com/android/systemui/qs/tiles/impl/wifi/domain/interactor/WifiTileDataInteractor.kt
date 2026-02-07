@@ -21,6 +21,7 @@ import android.os.UserHandle
 import com.android.systemui.qs.flags.QsSplitInternetTile
 import com.android.systemui.qs.tiles.base.domain.interactor.QSTileDataInteractor
 import com.android.systemui.qs.tiles.base.domain.model.DataUpdateTrigger
+import com.android.systemui.qs.tiles.impl.datausage.domain.interactor.TileDataUsageInteractor
 import com.android.systemui.qs.tiles.impl.wifi.domain.model.WifiTileModel
 import com.android.systemui.res.R
 import com.android.systemui.shade.ShadeDisplayAware
@@ -43,6 +44,7 @@ constructor(
     @ShadeDisplayAware private val context: Context,
     airplaneModeRepository: AirplaneModeRepository,
     val wifiInteractor: WifiInteractor,
+    private val dataUsageInteractor: TileDataUsageInteractor,
 ) : QSTileDataInteractor<WifiTileModel> {
 
     private val notConnectedDescriptionFlow: Flow<CharSequence> =
@@ -68,6 +70,18 @@ constructor(
     ): Flow<WifiTileModel> = tileData()
 
     fun tileData(): Flow<WifiTileModel> =
+        combine(tileDataWithoutUsage(), dataUsageInteractor.wifiUsage) { model, usage ->
+            // Only a connected network has a label here.
+            if (model is WifiTileModel.Active && model.secondaryLabel != null) {
+                model.copy(
+                    secondaryLabel = dataUsageInteractor.withUsage(model.secondaryLabel, usage)
+                )
+            } else {
+                model
+            }
+        }
+
+    private fun tileDataWithoutUsage(): Flow<WifiTileModel> =
         combine(
             wifiInteractor.wifiToggleState,
             wifiInteractor.isEnabled,

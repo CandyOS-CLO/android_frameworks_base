@@ -7677,6 +7677,10 @@ public final class Settings {
         @Hide
         public static final String VOLUME_ROCKER_WAKE = "volume_rocker_wake";
 
+        /** Whether the Wi-Fi and mobile data tiles show today's data usage. Off by default. */
+        @Hide
+        public static final String QS_SHOW_DATA_USAGE_TILE = "qs_show_data_usage_tile";
+
         /** Whether to show the Dynamic Island in the status bar. Off by default. */
         @Hide
         public static final String STATUS_BAR_SHOW_DYNAMIC_ISLAND =

@@ -28,6 +28,7 @@ import com.android.systemui.qs.tiles.base.domain.interactor.QSTileDataInteractor
 import com.android.systemui.qs.tiles.base.domain.model.DataUpdateTrigger
 import com.android.systemui.qs.tiles.base.shared.logging.QSTileLogger
 import com.android.systemui.qs.tiles.impl.cell.domain.model.MobileDataTileModel
+import com.android.systemui.qs.tiles.impl.datausage.domain.interactor.TileDataUsageInteractor
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.connectivity.ui.MobileContextProvider
 import com.android.systemui.statusbar.pipeline.airplane.domain.interactor.AirplaneModeInteractor
@@ -54,6 +55,7 @@ constructor(
     private val mobileContextProvider: MobileContextProvider,
     private val connectivityConstants: ConnectivityConstants,
     private val qsTileLogger: QSTileLogger,
+    private val dataUsageInteractor: TileDataUsageInteractor,
 ) : QSTileDataInteractor<MobileDataTileModel> {
 
     override fun tileData(
@@ -174,15 +176,21 @@ constructor(
                         )
                     )
                 } else {
-                    combine(default.isDataEnabled, mobileDescriptionFlow, default.customizedNetworkName) {
-                        isDataEnabled,
-                        description,
-                        defaultName ->
+                    combine(
+                        default.isDataEnabled,
+                        mobileDescriptionFlow,
+                        default.customizedNetworkName,
+                        dataUsageInteractor.mobileUsage(default.subscriptionId),
+                    ) { isDataEnabled, description, defaultName, usage ->
                         MobileDataTileModel(
                             isSimActive = true,
                             isEnabled = isDataEnabled,
                             isAirplaneModeEnabled = isAirplaneMode,
-                            secondaryLabel = description ?: defaultName.name,
+                            secondaryLabel =
+                                dataUsageInteractor.withUsage(
+                                    description ?: defaultName.name,
+                                    usage,
+                                ),
                             isTempDds = isTempDds,
                         )
                     }
