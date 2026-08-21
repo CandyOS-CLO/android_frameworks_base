@@ -2231,7 +2231,8 @@ public final class Settings implements Watchable, Snappable, ResilientAtomicFile
                         XmlUtils.skipCurrentTag(parser);
                     }
                 }
-            } catch (IOException | XmlPullParserException e) {
+            } catch (IOException | XmlPullParserException | ArrayIndexOutOfBoundsException
+                     | IllegalArgumentException e) {
                 // Remove corrupted file and retry.
                 atomicFile.failRead(str, e);
 
