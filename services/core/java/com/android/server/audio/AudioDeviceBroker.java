@@ -286,8 +286,8 @@ public class AudioDeviceBroker {
                     return;
                 }
             }
-            mWaitingForDeviceRestore.set(waiting);
         }
+        mWaitingForDeviceRestore.set(waiting);
         sendIMsgNoDelay(MSG_I_BROADCAST_MODE_SESSIONS_DEVICE_RESTORE, SENDMSG_QUEUE,
                 waiting ? 1 : 0);
     }
