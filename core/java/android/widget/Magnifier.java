@@ -294,6 +294,18 @@ public final class Magnifier {
             float magnifierCenterX, float magnifierCenterY) {
 
         obtainSurfaces();
+        if (mParentSurface == SurfaceInfo.NULL) {
+            // The magnified view is no longer backed by a valid surface, typically because it
+            // was detached from its window while the gesture driving the magnifier (e.g. a
+            // text selection handle drag) was still in progress. There is nothing to copy from
+            // and no surface to parent the magnifier window to, so dismiss instead of building
+            // a window whose position cannot be computed.
+            dismiss();
+            if (mCallback != null) {
+                mCallback.onOperationComplete();
+            }
+            return;
+        }
         obtainContentCoordinates(sourceCenterX, sourceCenterY);
 
         int startX = mClampedCenterZoomCoords.x - mSourceWidth / 2;
@@ -581,14 +593,15 @@ public final class Magnifier {
      * call to find out where the magnifier will be positioned. However, the position of the
      * magnifier will not be updated visually in the same frame, due to the async nature of
      * the content copying and of the magnifier rendering.
-     * The method will return {@code null} if #show has not yet been called, or if the last
-     * operation performed was a #dismiss.
+     * The method will return {@code null} if #show has not yet been called, if the last
+     * operation performed was a #dismiss, or if the magnified view is no longer attached to a
+     * valid surface.
      *
      * @return the top left coordinates of the magnifier
      */
     @Nullable
     public Point getPosition() {
-        if (mWindow == null) {
+        if (mWindow == null || mParentSurface == SurfaceInfo.NULL) {
             return null;
         }
         final Point position = getCurrentClampedWindowCoordinates();
@@ -603,14 +616,15 @@ public final class Magnifier {
      * - if the magnified view is a {@link SurfaceView}, from the surface backing it
      * - otherwise, from the surface backing the main application window, and the coordinates
      *   returned will be relative to the main application window
-     * The method will return {@code null} if #show has not yet been called, or if the last
-     * operation performed was a #dismiss.
+     * The method will return {@code null} if #show has not yet been called, if the last
+     * operation performed was a #dismiss, or if the magnified view is no longer attached to a
+     * valid surface.
      *
      * @return the top left coordinates of the magnifier source
      */
     @Nullable
     public Point getSourcePosition() {
-        if (mWindow == null) {
+        if (mWindow == null || mContentCopySurface == SurfaceInfo.NULL) {
             return null;
         }
         final Point position = new Point(mPixelCopyRequestRect.left, mPixelCopyRequestRect.top);
