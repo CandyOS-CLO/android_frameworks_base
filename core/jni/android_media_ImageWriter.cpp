@@ -720,6 +720,13 @@ static void ImageWriter_queueImage(JNIEnv* env, jobject thiz, jlong nativeCtx, j
     if (res != OK) {
         ALOGE("%s: Queue buffer failed: %s (%d)", __FUNCTION__, strerror(-res), res);
         ctx->dequeueAttachedFlag();
+        // The fence fd was already closed by hook_queueBuffer's temporary
+        // sp<Fence> when queueBuffer failed. Return the buffer to the
+        // BufferQueue with no fence, and clear the Image native context so
+        // that a subsequent cancelImage will find buffer==NULL and return
+        // early, avoiding a double-close of the stale fence fd.
+        anw->cancelBuffer(anw.get(), buffer, -1);
+        Image_setNativeContext(env, image, NULL, -1, HAL_DATASPACE_UNKNOWN);
         switch (res) {
             case NO_INIT:
                 jniThrowException(env, "java/lang/IllegalStateException",
