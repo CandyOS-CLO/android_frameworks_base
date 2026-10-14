@@ -1207,12 +1207,17 @@ public class Transitions implements RemoteCallable<Transitions>,
             return;
         }
 
-        if (playing.getTrack() != merged.getTrack()) {
+        final int trackId = playing.getTrack();
+        if (trackId < 0) {
+            Log.e(TAG, "Skipping merge for transition with no track: " + playing);
+            return;
+        }
+        if (trackId != merged.getTrack()) {
             throw new IllegalStateException("Can't merge across tracks: " + merged + " into "
                     + playing);
         }
 
-        final Track track = mTracks.get(playing.getTrack());
+        final Track track = mTracks.get(trackId);
         ProtoLog.v(WM_SHELL_TRANSITIONS, "Transition was merged: %s into %s",
                 merged, playing);
         int readyIdx = 0;

@@ -140,6 +140,8 @@ import org.junit.runner.RunWith;
 import org.mockito.Answers;
 import org.mockito.InOrder;
 
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.function.Function;
 
@@ -822,6 +824,16 @@ public class ShellTransitionTests extends ShellTestCase {
         assertEquals(0, mDefaultHandler.activeCount());
     }
 
+    @Test
+    public void testOnMerged_pendingTransitionsWithoutInfo_doesNotCrash() throws Exception {
+        Transitions transitions = createTestTransitions();
+        IBinder playingToken = transitions.startTransition(
+                TRANSIT_OPEN, new WindowContainerTransaction(), null /* handler */);
+        IBinder mergedToken = transitions.startTransition(
+                TRANSIT_OPEN, new WindowContainerTransaction(), null /* handler */);
+
+        invokeOnMerged(transitions, playingToken, mergedToken);
+    }
 
     @Test
     public void testTransitionMergingOnFinish() {
@@ -2441,6 +2453,22 @@ public class ShellTransitionTests extends ShellTestCase {
     private static void onTransitionReady(Transitions transitions, IBinder token) {
         transitions.onTransitionReady(token, createTransitionInfo(),
                 new StubTransaction(), new StubTransaction());
+    }
+
+    private static void invokeOnMerged(Transitions transitions, IBinder playingToken,
+            IBinder mergedToken) throws Exception {
+        Method onMerged = Transitions.class.getDeclaredMethod(
+                "onMerged", IBinder.class, IBinder.class);
+        onMerged.setAccessible(true);
+        try {
+            onMerged.invoke(transitions, playingToken, mergedToken);
+        } catch (InvocationTargetException e) {
+            Throwable cause = e.getCause();
+            if (cause instanceof Exception) {
+                throw (Exception) cause;
+            }
+            throw e;
+        }
     }
 
     private static TransitionInfo createTransitionInfo() {
