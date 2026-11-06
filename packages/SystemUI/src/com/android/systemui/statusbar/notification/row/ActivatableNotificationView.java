@@ -665,6 +665,8 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
                     /* right= */ fullWidth,
                     /* bottom= */ animatingHeight);
         }
+
+        mBackgroundNormal.setClipBounds(getOutlineRect());
     }
 
 
@@ -795,6 +797,7 @@ public abstract class ActivatableNotificationView extends ExpandableOutlineView 
                 setContentAlpha(1.0f);
                 mAppearAnimationFraction = -1;
                 setOutlineRect(null);
+                mBackgroundNormal.setClipBounds(null);
             }
             invalidate();
         }
