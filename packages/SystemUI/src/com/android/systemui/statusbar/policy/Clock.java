@@ -39,6 +39,7 @@ import android.text.format.DateFormat;
 import android.text.style.CharacterStyle;
 import android.text.style.RelativeSizeSpan;
 import android.util.AttributeSet;
+import android.util.Log;
 import android.view.ContextThemeWrapper;
 import android.view.Display;
 import android.widget.TextView;
@@ -240,12 +241,16 @@ public class Clock extends TextView implements
             String action = intent.getAction();
             if (action.equals(Intent.ACTION_TIMEZONE_CHANGED)) {
                 String tz = intent.getStringExtra(Intent.EXTRA_TIMEZONE);
-                handler.post(() -> {
-                    mCalendar = Calendar.getInstance(TimeZone.getTimeZone(tz));
-                    if (mClockFormat != null) {
-                        mClockFormat.setTimeZone(mCalendar.getTimeZone());
-                    }
-                });
+                if (tz != null) {
+                    handler.post(() -> {
+                        mCalendar = Calendar.getInstance(TimeZone.getTimeZone(tz));
+                        if (mClockFormat != null) {
+                            mClockFormat.setTimeZone(mCalendar.getTimeZone());
+                        }
+                    });
+                } else {
+                    Log.w("Clock", "onReceive: ACTION_TIMEZONE_CHANGED EXTRA_TIMEZONE is null");
+                }
             } else if (action.equals(Intent.ACTION_CONFIGURATION_CHANGED)) {
                 final Locale newLocale = getResources().getConfiguration().locale;
                 handler.post(() -> {
