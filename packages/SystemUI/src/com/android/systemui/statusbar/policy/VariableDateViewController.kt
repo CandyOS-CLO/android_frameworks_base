@@ -127,7 +127,7 @@ class VariableDateViewController(
                         Intent.ACTION_TIMEZONE_CHANGED == action
                 ) {
                     // need to get a fresh date format
-                    dateFormat = null
+                    post { dateFormat = null }
                     shadeLogger.d(
                         "VariableDateViewController received intent to refresh date format"
                     )
