@@ -2175,7 +2175,11 @@ public class KeyguardViewMediator implements CoreStartable,
     }
 
     private void doKeyguardLaterLocked(long timeout) {
-        if (SceneContainerFlag.isEnabled()) return;
+        if (SceneContainerFlag.isEnabled()) {
+            // LockAfterDelayInteractor locks the device after the timeout, but not its profiles
+            doKeyguardLaterForChildProfilesLocked();
+            return;
+        }
 
         // Lock in the future
         long when = mSystemClock.elapsedRealtime() + timeout;
@@ -2192,8 +2196,6 @@ public class KeyguardViewMediator implements CoreStartable,
     }
 
     private void doKeyguardLaterForChildProfilesLocked() {
-        if (SceneContainerFlag.isEnabled()) return;
-
         for (UserInfo profile : mUserTracker.getUserProfiles()) {
             if (!profile.isEnabled()) continue;
             final int profileId = profile.id;
