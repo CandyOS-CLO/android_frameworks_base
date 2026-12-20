@@ -118,6 +118,7 @@ import com.android.systemui.lifecycle.WindowLifecycleState
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.lifecycle.repeatWhenAttached
 import com.android.systemui.lifecycle.viewModel
+import com.android.systemui.penguin.StatusBarIsland
 import com.android.systemui.plugins.DarkIconDispatcher
 import com.android.systemui.res.R
 import com.android.systemui.scene.ui.view.WindowRootView
@@ -161,6 +162,7 @@ import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.SystemStatu
 import com.android.systemui.statusbar.ui.viewmodel.StatusBarRegionSamplingViewModel
 import com.android.systemui.util.boundsOnScreen
 import com.android.wm.shell.shared.bubbles.ContextUtils.isRtl
+import java.util.Optional
 import javax.inject.Inject
 import kotlin.math.roundToInt
 import kotlinx.coroutines.DisposableHandle
@@ -191,6 +193,7 @@ constructor(
     private val statusBarRegionSamplingViewModelFactory: StatusBarRegionSamplingViewModel.Factory,
     @DisplayAware private val statusBarContentInsetsViewModel: StatusBarContentInsetsViewModel,
     private val shadeWindowRootView: WindowRootView,
+    private val island: Optional<StatusBarIsland>,
 ) {
     fun create(root: ViewGroup, andThen: (ViewGroup) -> Unit): ComposeView {
         val composeView = ComposeView(root.context)
@@ -234,6 +237,7 @@ constructor(
                                 eventAnimationInteractor = eventAnimationInteractor,
                                 statusBarRegionSamplingViewModelFactory =
                                     statusBarRegionSamplingViewModelFactory,
+                                island = island.orElse(null),
                                 onViewCreated = andThen,
                                 modifier = Modifier.sysUiResTagContainer(),
                             )
@@ -287,6 +291,7 @@ fun StatusBarRoot(
     darkIconDispatcher: DarkIconDispatcher,
     eventAnimationInteractor: SystemStatusEventAnimationInteractor,
     statusBarRegionSamplingViewModelFactory: StatusBarRegionSamplingViewModel.Factory,
+    island: StatusBarIsland? = null,
     onViewCreated: (ViewGroup) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -406,6 +411,7 @@ fun StatusBarRoot(
                 // For notifications, first inflate the [NotificationIconContainer]
                 val notificationIconArea =
                     phoneStatusBarView.requireViewById<ViewGroup>(R.id.notification_icon_area)
+                island?.attach(phoneStatusBarView) {}
                 if (NotificationIconsInCompose.isEnabled) {
                     notificationIconArea.visibility = View.GONE
                 } else {

@@ -135,7 +135,9 @@ public class SystemSettings {
                 Settings.System.MIN_REFRESH_RATE,
                 Settings.System.ACCESSIBILITY_FORCE_INVERT_COLOR_OVERRIDE_PACKAGES_TO_DISABLE,
                 Settings.System.RINGTONE_VIBRATION_PATTERN,
-                Settings.System.NOTIFICATION_VIBRATION_PATTERN
+                Settings.System.NOTIFICATION_VIBRATION_PATTERN,
+                Settings.System.STATUS_BAR_SHOW_DYNAMIC_ISLAND,
+                Settings.System.MEDIA_WAVEFORM_SEEKBAR
         ));
         return settings.toArray(new String[0]);
     }

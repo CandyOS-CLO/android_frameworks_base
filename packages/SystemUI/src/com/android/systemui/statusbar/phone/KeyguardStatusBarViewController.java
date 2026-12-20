@@ -63,6 +63,7 @@ import com.android.systemui.keyguard.ui.viewmodel.GoneToGlanceableHubTransitionV
 import com.android.systemui.keyguard.ui.viewmodel.LockscreenToGlanceableHubTransitionViewModel;
 import com.android.systemui.keyguard.ui.viewmodel.OccludedToLockscreenTransitionViewModel;
 import com.android.systemui.log.core.LogLevel;
+import com.android.systemui.penguin.StatusBarIsland;
 import com.android.systemui.plugins.statusbar.StatusBarStateController;
 import com.android.systemui.res.R;
 import com.android.systemui.scene.shared.flag.SceneContainerFlag;
@@ -106,6 +107,7 @@ import kotlinx.coroutines.DisposableHandle;
 import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 
@@ -160,6 +162,7 @@ public class KeyguardStatusBarViewController extends ViewController<KeyguardStat
     private final OccludedToLockscreenTransitionViewModel mOccludedToLockscreenTransitionViewModel;
     private final DreamViewModel mDreamViewModel;
     private final KeyguardInteractor mKeyguardInteractor;
+    @Nullable private final StatusBarIsland mIsland;
 
     @Nullable private ComposeView mBatteryComposeView;
     private ViewGroup mSystemIconsContainer;
@@ -382,7 +385,8 @@ public class KeyguardStatusBarViewController extends ViewController<KeyguardStat
             GoneToGlanceableHubTransitionViewModel goneToGlanceableHubTransitionViewModel,
             OccludedToLockscreenTransitionViewModel occludedToLockscreenTransitionViewModel,
             DreamViewModel dreamViewModel,
-            KeyguardInteractor keyguardInteractor) {
+            KeyguardInteractor keyguardInteractor,
+            Optional<StatusBarIsland> island) {
         super(view);
         mCoroutineDispatcher = dispatcher;
         mContext = context;
@@ -413,6 +417,7 @@ public class KeyguardStatusBarViewController extends ViewController<KeyguardStat
         mOccludedToLockscreenTransitionViewModel = occludedToLockscreenTransitionViewModel;
         mDreamViewModel = dreamViewModel;
         mKeyguardInteractor = keyguardInteractor;
+        mIsland = island.orElse(null);
 
         mFirstBypassAttempt = mKeyguardBypassController.getBypassEnabled();
         if (!SceneContainerFlag.isEnabled()) {
@@ -465,6 +470,9 @@ public class KeyguardStatusBarViewController extends ViewController<KeyguardStat
             mKeyguardStateController.addCallback(mKeyguardStateControllerCallback);
         }
         mView.init(mStatusBarUserChipViewModel);
+        if (mIsland != null) {
+            mIsland.attachKeyguard(mView);
+        }
         mConfigurationController.addCallback(mConfigurationListener);
         if (mAnimationScheduler == null) {
             mAnimationScheduler = getAnimationSchedulerForDisplay(mContext.getDisplayId());

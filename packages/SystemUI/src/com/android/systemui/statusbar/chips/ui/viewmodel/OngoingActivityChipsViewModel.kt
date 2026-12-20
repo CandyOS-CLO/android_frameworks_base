@@ -156,13 +156,34 @@ constructor(
         return this.copy(content = OngoingActivityChipModel.Content.IconOnly)
     }
 
+    /** Leaves out the chips that the Dynamic Island shows itself. */
+    private fun ChipBundle.without(claims: IslandChipClaims.Claims): ChipBundle {
+        val isCallClaimed =
+            (call as? OngoingActivityChipModel.Active)?.key in claims.notificationKeys
+        return copy(
+            screenRecord =
+                if (claims.screenRecord) OngoingActivityChipModel.Inactive() else screenRecord,
+            // A screen recording is a share to System UI, see [rankChips].
+            shareToApp =
+                if (claims.screenRecord && screenRecord is OngoingActivityChipModel.Active) {
+                    OngoingActivityChipModel.Inactive()
+                } else {
+                    shareToApp
+                },
+            call = if (isCallClaimed) OngoingActivityChipModel.Inactive() else call,
+            notifs = notifs.filterNot { it.key in claims.notificationKeys },
+        )
+    }
+
     /**
      * A flow modeling the active and inactive chips as well as which should be shown in the status
      * bar after accounting for possibly multiple ongoing activities and animation requirements.
      */
     private val unrefinedChips =
         combine(
-            incomingChipBundle.map { bundle -> rankChips(bundle) },
+            combine(incomingChipBundle, IslandChipClaims.claims) { bundle, claims ->
+                rankChips(bundle.without(claims))
+            },
             displayStateInteractor.isWideScreen,
         ) { rankedChips, isWideScreen ->
             if (

@@ -37,6 +37,7 @@ import com.android.systemui.statusbar.pipeline.shared.ui.viewmodel.displayAwareH
 import com.android.systemui.statusbar.pipeline.shared.ui.viewmodel.homeStatusBarViewBinder
 import com.android.systemui.statusbar.pipeline.shared.ui.viewmodel.largeScreenStatusBarViewModelFactory
 import com.android.systemui.statusbar.ui.viewmodel.statusBarRegionSamplingViewModelFactory
+import java.util.Optional
 import org.mockito.kotlin.mock
 
 val Kosmos.statusBarRootFactory by Kosmos.Fixture {
@@ -44,6 +45,7 @@ val Kosmos.statusBarRootFactory by Kosmos.Fixture {
         notificationIconsBinder = mock(),
         notificationIconsViewModel = notificationIconContainerStatusBarViewModel,
         shadeWindowRootView = mockShadeRootView,
+        island = Optional.empty(),
         iconViewStoreFactory = connectedDisplaysStatusBarNotificationIconViewStoreFactory,
         clockViewModelFactory = clockViewModelFactory,
         darkIconManagerFactory = mock(),

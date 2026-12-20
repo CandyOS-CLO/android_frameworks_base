@@ -7624,6 +7624,15 @@ public final class Settings {
             return isCallingPackageAllowedToWriteSettings(context, Process.myUid(),
                     context.getOpPackageName(), false);
         }
+
+        /** Whether to show the Dynamic Island in the status bar. Off by default. */
+        @Hide
+        public static final String STATUS_BAR_SHOW_DYNAMIC_ISLAND =
+                "status_bar_show_dynamic_island";
+
+        /** Whether to use the waveform seekbar in media controls. */
+        @Hide
+        public static final String MEDIA_WAVEFORM_SEEKBAR = "media_waveform_seekbar";
     }
 
     /**

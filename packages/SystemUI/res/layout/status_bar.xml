@@ -165,4 +165,15 @@
         </FrameLayout>
     </LinearLayout>
 
+    <!-- Empty unless a SystemUI variant puts the Dynamic Island here. -->
+    <com.android.keyguard.AlphaOptimizedLinearLayout
+        android:id="@+id/centered_area"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:paddingTop="@dimen/status_bar_padding_top"
+        android:clipChildren="false"
+        android:clipToPadding="false" />
+
 </com.android.systemui.statusbar.phone.PhoneStatusBarView>
