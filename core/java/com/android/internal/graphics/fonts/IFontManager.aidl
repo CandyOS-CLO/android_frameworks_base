@@ -34,4 +34,10 @@ interface IFontManager {
     int updateFontFamily(in List<FontUpdateRequest> request, int baseVersion);
 
     int updateFontFallbacks(in List<FontUpdateRequest> fallbackRequests);
+
+    int installCustomEmoji(in ParcelFileDescriptor fontFd);
+
+    int clearCustomEmoji();
+
+    @nullable String getCustomEmojiName();
 }

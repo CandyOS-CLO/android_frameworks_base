@@ -22,6 +22,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.graphics.Typeface;
 import android.graphics.fonts.FontManager;
+import android.graphics.fonts.FontStyle;
 import android.graphics.fonts.FontUpdateRequest;
 import android.graphics.fonts.SystemFonts;
 import android.os.FileUtils;
@@ -46,6 +47,7 @@ import java.io.FileDescriptor;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.security.SecureRandom;
@@ -72,6 +74,13 @@ final class UpdatableFontDir {
     private static final String FONT_SIGNATURE_FILE = "font.fsv_sig";
     private static final String EMOJI_LANG = "und-Zsye";
     private static final String EMOJI_DEFAULT_POSTSCRIPT_NAME = "NotoColorEmoji";
+    private static final String LEGACY_CUSTOM_EMOJI_FILE = "emoji.ttf";
+    private static final String CUSTOM_EMOJI_PREFIX = "emoji-";
+    private static final String CUSTOM_EMOJI_SUFFIX = ".ttf";
+    private static final String CUSTOM_EMOJI_TEMP_FILE = "emoji.tmp";
+    private static final String CUSTOM_EMOJI_POINTER_FILE = "current";
+    private static final byte[] EMPTY_SIGNATURE = new byte[0];
+    private static final long MAX_CUSTOM_EMOJI_FILE_SIZE = 128L * 1024L * 1024L;
     // This is from frameworks/minikin/include/minikin/FontCollection.h
     private static final int MAX_FAMILY_COUNT = 254;
 
@@ -89,6 +98,8 @@ final class UpdatableFontDir {
     /** Interface to mock fs-verity in tests. */
     interface FsverityUtil {
         boolean isFromTrustedProvider(String path, byte[] pkcs7Signature);
+
+        boolean hasFsverity(String path);
 
         void setUpFsverity(String path) throws IOException;
 
@@ -154,11 +165,28 @@ final class UpdatableFontDir {
     private final ArrayMap<String, FontFileInfo> mFontFileInfoMap = new ArrayMap<>();
     private final ArrayMap<String, FontFileInfo> mSupplementalFontFileInfoMap = new ArrayMap<>();
 
+    /**
+     * Holds the user's emoji font. Kept out of {@link #mFontFileInfoMap} and the persistent
+     * config: those are keyed by PostScript name, and an emoji font named NotoColorEmoji would
+     * clash with the preinstalled one and with GMS updates of it.
+     */
+    @Nullable
+    private final File mEmojiDir;
+
+    @Nullable
+    private FontFileInfo mCustomEmoji;
+
     UpdatableFontDir(File filesDir, FontFileParser parser, FsverityUtil fsverityUtil,
             File configFile) {
+        this(filesDir, parser, fsverityUtil, configFile, null);
+    }
+
+    UpdatableFontDir(File filesDir, FontFileParser parser, FsverityUtil fsverityUtil,
+            File configFile, @Nullable File emojiDir) {
         this(filesDir, parser, fsverityUtil, configFile,
                 System::currentTimeMillis,
-                (map) -> SystemFonts.getSystemFontConfig(map, 0, 0)
+                (map) -> SystemFonts.getSystemFontConfig(map, 0, 0),
+                emojiDir
         );
     }
 
@@ -166,12 +194,20 @@ final class UpdatableFontDir {
     UpdatableFontDir(File filesDir, FontFileParser parser, FsverityUtil fsverityUtil,
             File configFile, Supplier<Long> currentTimeSupplier,
             Function<Map<String, File>, FontConfig> configSupplier) {
+        this(filesDir, parser, fsverityUtil, configFile, currentTimeSupplier, configSupplier,
+                null);
+    }
+
+    private UpdatableFontDir(File filesDir, FontFileParser parser, FsverityUtil fsverityUtil,
+            File configFile, Supplier<Long> currentTimeSupplier,
+            Function<Map<String, File>, FontConfig> configSupplier, @Nullable File emojiDir) {
         mFilesDir = filesDir;
         mParser = parser;
         mFsverityUtil = fsverityUtil;
         mConfigFile = new AtomicFile(configFile);
         mCurrentTimeSupplier = currentTimeSupplier;
         mConfigSupplier = configSupplier;
+        mEmojiDir = emojiDir;
     }
 
     private @Nullable FontUpdateRequest.Family findPrioritizedFamily(
@@ -199,6 +235,7 @@ final class UpdatableFontDir {
         mSupplementalFontFileInfoMap.clear();
         mLastModifiedMillis = 0;
         mConfigVersion = 1;
+        loadCustomEmoji();
         boolean success = false;
         try {
             PersistentSystemFontConfig.Config config = readPersistentConfig();
@@ -323,6 +360,259 @@ final class UpdatableFontDir {
                 mConfigFile.delete();
             }
         }
+    }
+
+    private void loadCustomEmoji() {
+        mCustomEmoji = null;
+        if (mEmojiDir == null || !mEmojiDir.isDirectory()) {
+            return;
+        }
+        String current = readEmojiPointer();
+        if (current == null && new File(mEmojiDir, LEGACY_CUSTOM_EMOJI_FILE).isFile()) {
+            // Written by the first version of this feature, before the pointer file existed.
+            current = LEGACY_CUSTOM_EMOJI_FILE;
+        }
+        if (current != null) {
+            File file = new File(mEmojiDir, current);
+            try {
+                if (!isCustomEmojiFileName(current) || !file.isFile()) {
+                    throw new IOException("Missing custom emoji font " + file);
+                }
+                FontFileInfo info = validateFontFile(file, EMPTY_SIGNATURE, true);
+                if (LEGACY_CUSTOM_EMOJI_FILE.equals(current)) {
+                    writeEmojiPointer(current);
+                }
+                mCustomEmoji = info;
+            } catch (Throwable t) {
+                // Never let a bad emoji file take down font loading.
+                Slog.e(TAG, "Dropping invalid custom emoji font", t);
+                deleteEmojiPointer();
+            }
+        }
+        deleteStaleEmojiFiles();
+    }
+
+    void installCustomEmoji(FileDescriptor fd) throws SystemFontException {
+        ensureEmojiDir();
+        FontFileInfo info = copyUserFont(
+                fd, new File(mEmojiDir, CUSTOM_EMOJI_TEMP_FILE), newCustomEmojiFile());
+        boolean success = false;
+        try {
+            writeEmojiPointer(info.getFile().getName());
+            // The previous file is left for deleteStaleEmojiFiles() at next boot.
+            mCustomEmoji = info;
+            mConfigVersion++;
+            success = true;
+        } finally {
+            if (!success) {
+                info.getFile().delete();
+            }
+        }
+    }
+
+    /** Copies a font of the user, checks that it can be drawn, and seals it with fs-verity. */
+    private FontFileInfo copyUserFont(FileDescriptor fd, File tempFile, File target)
+            throws SystemFontException {
+        tempFile.delete();
+        boolean success = false;
+        try {
+            try (FileOutputStream out = new FileOutputStream(tempFile)) {
+                long copied = FileUtils.copy(fd, out.getFD(), MAX_CUSTOM_EMOJI_FILE_SIZE + 1,
+                        null, null, null);
+                if (copied > MAX_CUSTOM_EMOJI_FILE_SIZE) {
+                    throw new SystemFontException(
+                            FontManager.RESULT_ERROR_INVALID_FONT_FILE,
+                            "The font exceeds 128 MiB.");
+                }
+            } catch (IOException e) {
+                throw new SystemFontException(
+                        FontManager.RESULT_ERROR_FAILED_TO_WRITE_FONT_FILE,
+                        "Failed to write the font", e);
+            }
+            try {
+                // Do not parse the font file before setting up fs-verity.
+                mFsverityUtil.setUpFsverity(tempFile.getAbsolutePath());
+            } catch (IOException e) {
+                throw new SystemFontException(
+                        FontManager.RESULT_ERROR_VERIFICATION_FAILURE,
+                        "Failed to setup fs-verity.", e);
+            }
+            try {
+                Os.chmod(tempFile.getAbsolutePath(), 0644);
+            } catch (ErrnoException e) {
+                throw new SystemFontException(
+                        FontManager.RESULT_ERROR_FAILED_TO_WRITE_FONT_FILE,
+                        "Failed to change the font file mode to 644", e);
+            }
+            validateFontFile(tempFile, EMPTY_SIGNATURE, true);
+            try {
+                mParser.tryToCreateTypeface(tempFile);
+            } catch (Throwable t) {
+                throw new SystemFontException(
+                        FontManager.RESULT_ERROR_INVALID_FONT_FILE,
+                        "Failed to create Typeface from the font", t);
+            }
+            if (!mFsverityUtil.rename(tempFile, target)) {
+                throw new SystemFontException(
+                        FontManager.RESULT_ERROR_FAILED_TO_WRITE_FONT_FILE,
+                        "Failed to move the font into place");
+            }
+            FontFileInfo info = validateFontFile(target, EMPTY_SIGNATURE, true);
+            success = true;
+            return info;
+        } finally {
+            if (!success) {
+                tempFile.delete();
+                target.delete();
+            }
+        }
+    }
+
+    void clearCustomEmoji() throws SystemFontException {
+        if (mEmojiDir == null) {
+            return;
+        }
+        deleteEmojiPointer();
+        if (getEmojiPointerFile().getBaseFile().exists()) {
+            throw new SystemFontException(
+                    FontManager.RESULT_ERROR_FAILED_TO_WRITE_FONT_FILE,
+                    "Failed to clear custom emoji font");
+        }
+        if (mCustomEmoji != null) {
+            mCustomEmoji = null;
+            mConfigVersion++;
+        }
+    }
+
+    @Nullable
+    String getCustomEmojiName() {
+        return mCustomEmoji == null ? null : mCustomEmoji.getPostScriptName();
+    }
+
+    private void ensureEmojiDir() throws SystemFontException {
+        if (mEmojiDir == null) {
+            throw new SystemFontException(
+                    FontManager.RESULT_ERROR_FONT_UPDATER_DISABLED,
+                    "Custom emoji is not supported.");
+        }
+        if (mEmojiDir.isDirectory()) {
+            return;
+        }
+        try {
+            if (!mEmojiDir.mkdir()) {
+                throw new IOException("mkdir failed");
+            }
+            Os.chmod(mEmojiDir.getAbsolutePath(), 0711);
+        } catch (IOException | ErrnoException e) {
+            throw new SystemFontException(
+                    FontManager.RESULT_ERROR_FAILED_TO_WRITE_FONT_FILE,
+                    "Custom emoji directory is missing: " + mEmojiDir, e);
+        }
+    }
+
+    private File newCustomEmojiFile() {
+        return newRandomFile(mEmojiDir, CUSTOM_EMOJI_PREFIX);
+    }
+
+    private static File newRandomFile(File dir, String prefix) {
+        SecureRandom random = new SecureRandom();
+        byte[] bytes = new byte[12];
+        File file;
+        do {
+            random.nextBytes(bytes);
+            String id = Base64.encodeToString(bytes,
+                    Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING);
+            file = new File(dir, prefix + id + CUSTOM_EMOJI_SUFFIX);
+        } while (file.exists());
+        return file;
+    }
+
+    private static boolean isCustomEmojiFileName(String name) {
+        if (name.indexOf('/') >= 0) {
+            return false;
+        }
+        return LEGACY_CUSTOM_EMOJI_FILE.equals(name)
+                || (name.startsWith(CUSTOM_EMOJI_PREFIX) && name.endsWith(CUSTOM_EMOJI_SUFFIX));
+    }
+
+    private AtomicFile getEmojiPointerFile() {
+        return new AtomicFile(new File(mEmojiDir, CUSTOM_EMOJI_POINTER_FILE));
+    }
+
+    @Nullable
+    private String readEmojiPointer() {
+        try {
+            String name = new String(getEmojiPointerFile().readFully(),
+                    StandardCharsets.UTF_8).trim();
+            return name.isEmpty() ? null : name;
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    private void writeEmojiPointer(String name) throws SystemFontException {
+        AtomicFile pointer = getEmojiPointerFile();
+        FileOutputStream fos = null;
+        try {
+            fos = pointer.startWrite();
+            fos.write(name.getBytes(StandardCharsets.UTF_8));
+            pointer.finishWrite(fos);
+        } catch (IOException e) {
+            if (fos != null) {
+                pointer.failWrite(fos);
+            }
+            throw new SystemFontException(
+                    FontManager.RESULT_ERROR_FAILED_UPDATE_CONFIG,
+                    "Failed to write custom emoji pointer", e);
+        }
+    }
+
+    private void deleteEmojiPointer() {
+        getEmojiPointerFile().delete();
+    }
+
+    private void deleteStaleEmojiFiles() {
+        File[] files = mEmojiDir.listFiles();
+        if (files == null) {
+            return;
+        }
+        for (File file : files) {
+            String name = file.getName();
+            if (name.startsWith(CUSTOM_EMOJI_POINTER_FILE)) {
+                continue; // The pointer and AtomicFile's own backup files.
+            }
+            if (mCustomEmoji != null && file.equals(mCustomEmoji.getFile())) {
+                continue;
+            }
+            if (!file.delete()) {
+                Slog.w(TAG, "Failed to delete stale emoji file " + file);
+            }
+        }
+    }
+
+    /** Puts the custom emoji ahead of every preinstalled and updated emoji family. */
+    private List<FontConfig.FontFamily> withCustomEmoji(List<FontConfig.FontFamily> fallbacks) {
+        if (mCustomEmoji == null) {
+            return fallbacks;
+        }
+        FontConfig.Font font = new FontConfig.Font(mCustomEmoji.getFile(), null,
+                mCustomEmoji.getPostScriptName(),
+                new FontStyle(FontStyle.FONT_WEIGHT_NORMAL, FontStyle.FONT_SLANT_UPRIGHT),
+                0, "", null /* family name */, FontConfig.Font.VAR_TYPE_AXES_NONE);
+        FontConfig.FontFamily family = new FontConfig.FontFamily(
+                Collections.singletonList(font), LocaleList.forLanguageTags(EMOJI_LANG),
+                FontConfig.FontFamily.VARIANT_DEFAULT);
+        List<FontConfig.FontFamily> result = new ArrayList<>(fallbacks.size() + 1);
+        result.addAll(fallbacks);
+        int index = result.size();
+        for (int i = 0; i < result.size(); i++) {
+            if (EMOJI_LANG.equals(result.get(i).getLocaleList().toLanguageTags())) {
+                index = i;
+                break;
+            }
+        }
+        result.add(index, family);
+        return result;
     }
 
     private static class UpdateBackup {
@@ -619,6 +909,9 @@ final class UpdatableFontDir {
         }
         FontConfig preinstalledFontConfig = mConfigSupplier.apply(Collections.emptyMap());
         int maxCount = getMaxPrioritizedUnnamedFamilyCount(preinstalledFontConfig);
+        if (mCustomEmoji != null) {
+            maxCount = Math.max(maxCount - 1, 0);
+        }
         if (curConfig.prioritizedFamilyList.size() + fallbackRequests.size() > maxCount) {
             throw new SystemFontException(FontManager.RESULT_ERROR_INVALID_ARGUMENT,
                     "Too many fallback font update requests: " + fallbackRequests.size()
@@ -1029,7 +1322,16 @@ final class UpdatableFontDir {
     @NonNull
     private FontFileInfo validateFontFile(File file, byte[] pkcs7Signature)
             throws SystemFontException {
-        if (!mFsverityUtil.isFromTrustedProvider(file.getAbsolutePath(), pkcs7Signature)) {
+        return validateFontFile(file, pkcs7Signature, /* isCustomFont= */ false);
+    }
+
+    /** A font the user picked has no signature we know, so only fs-verity is asked for. */
+    private FontFileInfo validateFontFile(File file, byte[] pkcs7Signature, boolean isCustomFont)
+            throws SystemFontException {
+        boolean verified = isCustomFont
+                ? mFsverityUtil.hasFsverity(file.getAbsolutePath())
+                : mFsverityUtil.isFromTrustedProvider(file.getAbsolutePath(), pkcs7Signature);
+        if (!verified) {
             throw new SystemFontException(
                     FontManager.RESULT_ERROR_VERIFICATION_FAILURE,
                     "Font validation failed. Fs-verity is not enabled: " + file);
@@ -1196,7 +1498,8 @@ final class UpdatableFontDir {
 
         if (!Flags.insertFontFamily() && !Flags.addSupplementalFont()) {
             return new FontConfig(
-                    config.getFontFamilies(), config.getAliases(), mergedFamilies,
+                    withCustomEmoji(config.getFontFamilies()), config.getAliases(),
+                    mergedFamilies,
                     config.getLocaleFallbackCustomizations(), mLastModifiedMillis, mConfigVersion);
         }
 
@@ -1227,6 +1530,9 @@ final class UpdatableFontDir {
             }
 
             int maxCount = getMaxPrioritizedUnnamedFamilyCount(config);
+            if (mCustomEmoji != null) {
+                maxCount = Math.max(maxCount - 1, 0);
+            }
             if (prioritizedUnnamedFamilies.size() > maxCount) {
                 Slog.w(TAG, "Too many prioritized unnamed families: "
                         + prioritizedUnnamedFamilies.size()
@@ -1278,7 +1584,7 @@ final class UpdatableFontDir {
         }
 
         return new FontConfig(
-                newFallbackFamilies, // Use the modified fallback list
+                withCustomEmoji(newFallbackFamilies), // Use the modified fallback list
                 config.getAliases(),
                 mergedFamilies,
                 config.getLocaleFallbackCustomizations(),

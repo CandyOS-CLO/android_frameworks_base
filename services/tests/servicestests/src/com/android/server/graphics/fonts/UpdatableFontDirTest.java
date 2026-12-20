@@ -137,6 +137,11 @@ public final class UpdatableFontDirTest {
         }
 
         @Override
+        public boolean hasFsverity(String path) {
+            return mHasFsverityPaths.contains(path);
+        }
+
+        @Override
         public void setUpFsverity(String path) throws IOException {
             mHasFsverityPaths.add(path);
         }

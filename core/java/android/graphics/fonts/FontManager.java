@@ -22,12 +22,14 @@ import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
 import android.annotation.SystemService;
 import android.annotation.TestApi;
 import android.content.Context;
 import android.os.LocaleList;
+import android.os.ParcelFileDescriptor;
 import android.os.RemoteException;
 import android.text.FontConfig;
 
@@ -441,6 +443,40 @@ public class FontManager {
         }
     }
 
+    /**
+     * Puts the font in front of the system emoji fallbacks, for processes started from now on.
+     *
+     * @hide
+     */
+    @RequiresPermission(Manifest.permission.UPDATE_FONTS)
+    public @ResultCode int installCustomEmoji(@NonNull ParcelFileDescriptor fontFd) {
+        Objects.requireNonNull(fontFd);
+        try {
+            return mIFontManager.installCustomEmoji(fontFd);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /** @hide */
+    @RequiresPermission(Manifest.permission.UPDATE_FONTS)
+    public @ResultCode int clearCustomEmoji() {
+        try {
+            return mIFontManager.clearCustomEmoji();
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /** @hide */
+    @RequiresPermission(Manifest.permission.UPDATE_FONTS)
+    public @Nullable String getCustomEmojiName() {
+        try {
+            return mIFontManager.getCustomEmojiName();
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
 
     /**
      * Factory method of the FontManager.
