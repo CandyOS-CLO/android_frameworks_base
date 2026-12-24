@@ -41,6 +41,7 @@ import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.keyguard.ui.transitions.BlurConfig
 import com.android.systemui.res.R
+import com.android.systemui.shade.ui.BlurSettings
 import java.io.PrintWriter
 import javax.inject.Inject
 
@@ -125,9 +126,10 @@ constructor(
      * early-wakeup flag in SurfaceFlinger.
      */
     fun prepareBlur(radius: Int) {
-        if (!shouldBlur(radius) || earlyWakeupEnabled) return
+        val scaledRadius = BlurSettings.radius(radius)
+        if (!shouldBlur(scaledRadius) || earlyWakeupEnabled) return
 
-        if (lastAppliedBlur == 0 && radius != 0) {
+        if (lastAppliedBlur == 0 && scaledRadius != 0) {
             immediateEarlyWakeupStart(PREPARE_BLUR_TRACE_NAME)
         }
     }
@@ -144,13 +146,14 @@ constructor(
         if (viewRootImpl == null || !viewRootImpl.surfaceControl.isValid) {
             return
         }
+        val scaledRadius = BlurSettings.radius(radius)
         updateTransactionApplier(viewRootImpl)
         val builder =
             SyncRtSurfaceTransactionApplier.SurfaceParams.Builder(viewRootImpl.surfaceControl)
-        if (shouldBlur(radius)) {
-            builder.withBackgroundBlurRadius(radius)
+        if (shouldBlur(scaledRadius)) {
+            builder.withBackgroundBlurRadius(scaledRadius)
             builder.withBackgroundBlurScale(scale)
-            if (lastAppliedBlur == 0 && radius != 0) {
+            if (lastAppliedBlur == 0 && scaledRadius != 0) {
                 Trace.instantForTrack(TRACE_TAG_APP, TRACK_NAME, "notifyRendererForGpuLoadUp")
                 viewRootImpl.notifyRendererForGpuLoadUp("applyBlur")
 
@@ -161,12 +164,12 @@ constructor(
             if (
                 earlyWakeupEnabled &&
                     lastAppliedBlur != 0 &&
-                    radius == 0 &&
+                    scaledRadius == 0 &&
                     !persistentEarlyWakeupRequired
             ) {
                 earlyWakeupEndNextFrame(builder, APPLY_BLUR_TRACE_NAME)
             }
-            lastAppliedBlur = radius
+            lastAppliedBlur = scaledRadius
         }
         builder.withOpaque(opaque)
         transactionApplier.scheduleApply(builder.build())

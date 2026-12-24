@@ -29,6 +29,7 @@ import com.android.app.tracing.coroutines.launchTraced
 import com.android.internal.graphics.drawable.BackgroundBlurDrawable
 import com.android.systemui.common.shared.colors.BlurPanelColors.panelWithSE0
 import com.android.systemui.res.R
+import com.android.systemui.shade.ui.BlurSettings
 import com.android.systemui.util.children
 import com.android.systemui.volume.dialog.dagger.scope.VolumeDialogScope
 import com.android.systemui.volume.dialog.sliders.dagger.VolumeDialogSliderComponent
@@ -116,8 +117,10 @@ constructor(
                     )
                 )
                 setBlurRadius(
-                    context.resources.getDimensionPixelSize(
-                        R.dimen.volume_dialog_background_surface_blur_radius
+                    BlurSettings.radius(
+                        context.resources.getDimensionPixelSize(
+                            R.dimen.volume_dialog_background_surface_blur_radius
+                        )
                     )
                 )
                 setVisible(false, false)

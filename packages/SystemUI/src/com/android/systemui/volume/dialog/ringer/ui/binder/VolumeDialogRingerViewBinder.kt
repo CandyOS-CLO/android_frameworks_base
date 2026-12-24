@@ -44,6 +44,7 @@ import com.android.internal.R as internalR
 import com.android.internal.graphics.drawable.BackgroundBlurDrawable
 import com.android.systemui.common.shared.colors.BlurPanelColors.panelWithSE0
 import com.android.systemui.res.R
+import com.android.systemui.shade.ui.BlurSettings
 import com.android.systemui.volume.dialog.dagger.scope.VolumeDialogScope
 import com.android.systemui.volume.dialog.ringer.ui.util.VolumeDialogRingerDrawerTransitionListener
 import com.android.systemui.volume.dialog.ringer.ui.util.updateCloseState
@@ -591,8 +592,10 @@ constructor(
                             .toFloat()
                     )
                     setBlurRadius(
-                        context.resources.getDimensionPixelSize(
-                            R.dimen.volume_dialog_background_surface_blur_radius
+                        BlurSettings.radius(
+                            context.resources.getDimensionPixelSize(
+                                R.dimen.volume_dialog_background_surface_blur_radius
+                            )
                         )
                     )
                     setXfermode(null)

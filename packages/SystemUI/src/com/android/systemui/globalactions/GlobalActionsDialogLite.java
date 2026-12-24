@@ -143,6 +143,7 @@ import com.android.systemui.scrim.ScrimDrawable;
 import com.android.systemui.settings.UserTracker;
 import com.android.systemui.shade.ShadeController;
 import com.android.systemui.shade.ShadeDisplayAware;
+import com.android.systemui.shade.ui.BlurSettings;
 import com.android.systemui.statusbar.VibratorHelper;
 import com.android.systemui.statusbar.phone.DialogDelegate;
 import com.android.systemui.statusbar.phone.LightBarController;
@@ -2718,8 +2719,8 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
             mShowBlur = isVolumeAndPowerBlurEnabled() &&
                     context.getResources().getBoolean(
                             com.android.systemui.res.R.bool.config_translucentStandalonePowerMenu);
-            mBlurRadius = mContext.getResources().getDimensionPixelSize(
-                    com.android.systemui.res.R.dimen.global_actions_blur_radius);
+            mBlurRadius = BlurSettings.radius(mContext.getResources().getDimensionPixelSize(
+                    com.android.systemui.res.R.dimen.global_actions_blur_radius));
         }
 
         @NonNull

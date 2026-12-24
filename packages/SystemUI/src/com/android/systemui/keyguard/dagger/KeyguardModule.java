@@ -80,6 +80,7 @@ import com.android.systemui.scene.domain.interactor.LegacySceneInteractor;
 import com.android.systemui.settings.UserTracker;
 import com.android.systemui.shade.ShadeController;
 import com.android.systemui.shade.ShadeDisplayAware;
+import com.android.systemui.shade.ui.BlurSettings;
 import com.android.systemui.statusbar.NotificationShadeDepthController;
 import com.android.systemui.statusbar.NotificationShadeWindowController;
 import com.android.systemui.statusbar.SysuiStatusBarStateController;
@@ -259,7 +260,9 @@ public interface KeyguardModule {
     /** */
     @Provides
     @SysUISingleton
-    static BlurConfig provideBlurConfig(@Main Resources resources) {
+    static BlurConfig provideBlurConfig(
+            @Application Context context, @Main Resources resources) {
+        BlurSettings.start(context);
         int maxBlurRadius = resources.getDimensionPixelSize(R.dimen.max_shade_window_blur_radius);
 
         return new BlurConfig(0.0f, maxBlurRadius);
