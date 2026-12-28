@@ -2967,10 +2967,14 @@ public final class ProcessList extends ProcessListInternal
                         + app.processName + " (uid: " + uid + ", cgroupUid: "
                         + cgroupUid + ", pid: " + pid
                         + "), errno: " + res;
-                    if (res == -OsConstants.ESRCH) {
-                        Slog.e(ActivityManagerService.TAG, errorStr);
-                    } else {
-                        throw new AssertionError(errorStr);
+                    Slog.e(ActivityManagerService.TAG, errorStr);
+                    if (res != -OsConstants.ESRCH) {
+                        // The process must not run without its own cgroup (see b/227395690), but a
+                        // failure to set one up for a single child is not a reason to crash
+                        // system_server and restart the whole framework. Kill the child instead;
+                        // it never attaches and the start fails through the regular process
+                        // start timeout path.
+                        killProcessQuiet(pid);
                     }
                 } else {
                     app.mProcessGroupCreated = true;
