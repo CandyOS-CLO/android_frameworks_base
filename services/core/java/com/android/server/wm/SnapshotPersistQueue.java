@@ -233,6 +233,9 @@ class SnapshotPersistQueue {
             if (removeItem) {
                 iterator.remove();
                 mWriteQueue.remove(item);
+                // The item will never be written, so drop its references here. Otherwise the
+                // graphic buffer stays allocated until the snapshot is garbage collected.
+                item.releaseSnapshotReferences();
                 Slog.i(TAG, "Queue is too deep! Purged item with index=" + item.mId);
             }
         }
@@ -623,6 +626,11 @@ class SnapshotPersistQueue {
         /** Called when the item is going to be removed from write queue. */
         void onRemovedFromWriteQueue() {
             mStoreQueueItems.remove(this);
+            releaseSnapshotReferences();
+        }
+
+        /** Drops the references held by an item which won't be written. */
+        void releaseSnapshotReferences() {
             mSnapshot.removeReference(TaskSnapshot.REFERENCE_PERSIST);
             removeKnownLowResSnapshot();
         }

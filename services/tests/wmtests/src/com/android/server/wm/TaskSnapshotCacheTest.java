@@ -26,9 +26,11 @@ import static junit.framework.Assert.assertEquals;
 
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.spy;
 
+import android.hardware.HardwareBuffer;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.window.TaskSnapshot;
@@ -43,6 +45,8 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
+
+import java.util.ArrayList;
 
 /**
  * Test class for {@link TaskSnapshotCache}.
@@ -185,5 +189,28 @@ public class TaskSnapshotCacheTest extends TaskSnapshotPersisterTestBase {
         final TaskSnapshot resultB = mCache.getSnapshot(taskId, TaskSnapshotManager.RESOLUTION_HIGH,
                 TaskSnapshot.REFERENCE_NONE);
         assertNull(resultB);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ONLY_CACHE_LOW_RES_TASK_SNAPSHOT)
+    public void testDeferRemoveCache_usesSafeReleaser() {
+        final ArrayList<HardwareBuffer> released = new ArrayList<>();
+        mCache.setSafeSnapshotReleaser(released::add);
+        final WindowState window = newWindowBuilder("window", FIRST_APPLICATION_WINDOW).build();
+        final Task task = window.getTask();
+        final TaskSnapshot highResSnapshot = createSnapshot();
+        final TaskSnapshot lowResSnapshot = spy(createSnapshot());
+        doReturn(true).when(lowResSnapshot).isLowResolution();
+
+        mCache.putSnapshot(task, highResSnapshot);
+        // The high-res snapshot is moved to the defer remove cache.
+        mCache.putSnapshot(task, lowResSnapshot);
+        assertEquals(0, released.size());
+
+        // Simulate the timeout of the defer remove cache. The buffer must be handed over to the
+        // releaser instead of being closed immediately.
+        mCache.mDeferRemoveCache.removeRunningEntry(task.mTaskId);
+        assertEquals(1, released.size());
+        assertTrue(highResSnapshot.isBufferValid());
     }
 }

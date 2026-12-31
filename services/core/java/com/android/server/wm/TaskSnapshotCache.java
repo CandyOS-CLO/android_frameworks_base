@@ -17,6 +17,7 @@
 package com.android.server.wm;
 
 import android.annotation.Nullable;
+import android.hardware.HardwareBuffer;
 import android.os.Handler;
 import android.util.SparseArray;
 import android.window.TaskSnapshot;
@@ -28,6 +29,7 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.window.flags.Flags;
 
 import java.io.PrintWriter;
+import java.util.function.Consumer;
 
 /**
  * Caches snapshots. See {@link TaskSnapshotController}.
@@ -45,6 +47,16 @@ class TaskSnapshotCache extends SnapshotCache<Task> {
         mLoader = loader;
         mDeferRemoveCache = Flags.onlyCacheLowResTaskSnapshot()
                 ? new DeferRemoveHighResCache(handler) : null;
+    }
+
+    @Override
+    void setSafeSnapshotReleaser(Consumer<HardwareBuffer> safeSnapshotReleaser) {
+        super.setSafeSnapshotReleaser(safeSnapshotReleaser);
+        if (mDeferRemoveCache != null) {
+            // Snapshots moved to the defer remove cache must keep the safe releaser, otherwise the
+            // buffer can be closed while a transition is still using it.
+            mDeferRemoveCache.setSafeSnapshotReleaser(safeSnapshotReleaser);
+        }
     }
 
     void putSnapshot(Task task, TaskSnapshot snapshot) {

@@ -142,6 +142,23 @@ public class TaskSnapshotPersisterLoaderTest extends TaskSnapshotPersisterTestBa
         assertTrueForFiles(nonExistsFiles, file -> !file.exists(), " must not exist");
     }
 
+    /**
+     * Tests that a purged item releases its snapshot, and a queued item keeps it.
+     */
+    @Test
+    public void testPurging_releasesSnapshot() {
+        mSnapshotPersistQueue.setPaused(true);
+        final TaskSnapshot purged = createFakeSnapshot();
+        final TaskSnapshot kept = createFakeSnapshot();
+        mPersister.persistSnapshot(1, mTestUserId, purged);
+        mPersister.persistSnapshot(2, mTestUserId, kept);
+        assertTrue(purged.isBufferValid());
+        // Exceeds MAX_HW_STORE_QUEUE_DEPTH, the oldest item is purged.
+        mPersister.persistSnapshot(3, mTestUserId, createFakeSnapshot());
+        assertFalse(purged.isBufferValid());
+        assertTrue(kept.isBufferValid());
+    }
+
     TaskSnapshot createFakeSnapshot() {
         return new TaskSnapshotBuilder().setTopActivityComponent(getUniqueComponentName())
                 .setIsRealSnapshot(false).build();
