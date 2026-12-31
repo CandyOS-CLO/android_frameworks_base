@@ -196,15 +196,20 @@ public class TileServices extends IQSService.Stub {
         }
     }
 
-    private int verifyCaller(CustomTileInterface tile) {
+    // A tile can be disabled or removed between binding and the service callback.
+    private boolean verifyCaller(CustomTileInterface tile) {
         try {
             ServiceInfo serviceInfo = mPackageManagerAdapter.getServiceInfo(
                     tile.getComponent(), META_DATA_QUERY_FLAGS, tile.getUser());
+            if (serviceInfo == null) {
+                Log.w(TAG, "Ignoring unavailable tile service " + tile.getComponent());
+                return false;
+            }
             int uid = serviceInfo.getUid();
             if (Binder.getCallingUid() != uid) {
                 throw new SecurityException("Component outside caller's uid");
             }
-            return uid;
+            return true;
         } catch (RemoteException e) {
             throw new SecurityException(e);
         }
@@ -237,8 +242,8 @@ public class TileServices extends IQSService.Stub {
     @Override
     public void updateQsTile(Tile tile, IBinder token) {
         CustomTileInterface customTile = getTileForToken(token);
-        if (customTile != null) {
-            int uid = verifyCaller(customTile);
+        if (customTile != null && verifyCaller(customTile)) {
+            int uid = Binder.getCallingUid();
             synchronized (mServices) {
                 final TileServiceManager tileServiceManager = mServices.get(customTile);
                 if (tileServiceManager == null || !tileServiceManager.isLifecycleStarted()) {
@@ -257,8 +262,7 @@ public class TileServices extends IQSService.Stub {
     @Override
     public void onStartSuccessful(IBinder token) {
         CustomTileInterface customTile = getTileForToken(token);
-        if (customTile != null) {
-            verifyCaller(customTile);
+        if (customTile != null && verifyCaller(customTile)) {
             synchronized (mServices) {
                 final TileServiceManager tileServiceManager = mServices.get(customTile);
                 // This should not happen as the TileServiceManager should have been started for the
@@ -277,8 +281,7 @@ public class TileServices extends IQSService.Stub {
     @Override
     public void onShowDialog(IBinder token) {
         CustomTileInterface customTile = getTileForToken(token);
-        if (customTile != null) {
-            verifyCaller(customTile);
+        if (customTile != null && verifyCaller(customTile)) {
             customTile.onDialogShown();
             mPanelInteractor.forceCollapsePanels();
             Objects.requireNonNull(mServices.get(customTile)).setShowingDialog(true);
@@ -288,8 +291,7 @@ public class TileServices extends IQSService.Stub {
     @Override
     public void onDialogHidden(IBinder token) {
         CustomTileInterface customTile = getTileForToken(token);
-        if (customTile != null) {
-            verifyCaller(customTile);
+        if (customTile != null && verifyCaller(customTile)) {
             Objects.requireNonNull(mServices.get(customTile)).setShowingDialog(false);
             customTile.onDialogHidden();
         }
@@ -298,8 +300,7 @@ public class TileServices extends IQSService.Stub {
     @Override
     public void onStartActivity(IBinder token) {
         CustomTileInterface customTile = getTileForToken(token);
-        if (customTile != null) {
-            verifyCaller(customTile);
+        if (customTile != null && verifyCaller(customTile)) {
             mPanelInteractor.forceCollapsePanels();
         }
     }
@@ -311,8 +312,7 @@ public class TileServices extends IQSService.Stub {
 
     @VisibleForTesting
     protected void startActivity(CustomTileInterface customTile, PendingIntent pendingIntent) {
-        if (customTile != null) {
-            verifyCaller(customTile);
+        if (customTile != null && verifyCaller(customTile)) {
             customTile.startActivityAndCollapse(pendingIntent);
         }
     }
@@ -320,8 +320,7 @@ public class TileServices extends IQSService.Stub {
     @Override
     public void updateStatusIcon(IBinder token, Icon icon, String contentDescription) {
         CustomTileInterface customTile = getTileForToken(token);
-        if (customTile != null) {
-            verifyCaller(customTile);
+        if (customTile != null && verifyCaller(customTile)) {
             try {
                 ComponentName componentName = customTile.getComponent();
                 String packageName = componentName.getPackageName();
@@ -351,8 +350,7 @@ public class TileServices extends IQSService.Stub {
     public Tile getTile(IBinder token) {
         CustomTileInterface customTile = getTileForToken(token);
         if (customTile != null) {
-            verifyCaller(customTile);
-            return customTile.getQsTile();
+            return verifyCaller(customTile) ? customTile.getQsTile() : null;
         }
         Log.e(TAG, "Tile for token " + token + "not found. "
                 + "Tiles in map: " + availableTileComponents());
@@ -377,8 +375,7 @@ public class TileServices extends IQSService.Stub {
     @Override
     public void startUnlockAndRun(IBinder token) {
         CustomTileInterface customTile = getTileForToken(token);
-        if (customTile != null) {
-            verifyCaller(customTile);
+        if (customTile != null && verifyCaller(customTile)) {
             customTile.startUnlockAndRun();
         }
     }
