@@ -2424,7 +2424,7 @@ public class AccountManager {
             mHandler = handler;
             mCallback = callback;
             mActivity = activity;
-            mResponse = new Response();
+            mResponse = new Response(this);
         }
 
         public final AccountManagerFuture<Bundle> start() {
@@ -2496,46 +2496,71 @@ public class AccountManager {
 
         @Override
         protected void done() {
+            ((Response) mResponse).clearTask();
             if (mCallback != null) {
                 postToHandler(mHandler, mCallback, this);
             }
         }
 
-        /** Handles the responses from the AccountManager */
-        private class Response extends IAccountManagerResponse.Stub {
+        /**
+         * Handles the responses from the AccountManager.
+         *
+         * <p>The other process can keep this binder alive long after the task is done, so this must
+         * not hold on to the task, and through it to the caller's activity and callback.
+         */
+        private static class Response extends IAccountManagerResponse.Stub {
+            /** The task waiting for a response, or null once the task is done. */
+            private volatile AmsTask mTask;
+
+            Response(AmsTask task) {
+                mTask = task;
+            }
+
+            void clearTask() {
+                mTask = null;
+            }
+
             @Override
             public void onResult(Bundle bundle) {
+                final AmsTask task = mTask;
+                if (task == null) {
+                    return;
+                }
                 if (bundle == null) {
                     onError(ERROR_CODE_INVALID_RESPONSE, "null bundle returned");
                     return;
                 }
                 Intent intent = bundle.getParcelable(KEY_INTENT, android.content.Intent.class);
-                if (intent != null && mActivity != null) {
+                if (intent != null && task.mActivity != null) {
                     // since the user provided an Activity we will silently start intents
                     // that we see
-                    mActivity.startActivity(intent);
+                    task.mActivity.startActivity(intent);
                     // leave the Future running to wait for the real response to this request
                 } else if (bundle.getBoolean("retry")) {
                     try {
-                        doWork();
+                        task.doWork();
                     } catch (RemoteException e) {
                         throw e.rethrowFromSystemServer();
                     }
                 } else {
-                    set(bundle);
+                    task.set(bundle);
                 }
             }
 
             @Override
             public void onError(int code, String message) {
+                final AmsTask task = mTask;
+                if (task == null) {
+                    return;
+                }
                 if (code == ERROR_CODE_CANCELED || code == ERROR_CODE_USER_RESTRICTED
                         || code == ERROR_CODE_MANAGEMENT_DISABLED_FOR_ACCOUNT_TYPE) {
                     // the authenticator indicated that this request was canceled or we were
                     // forbidden to fulfill; cancel now
-                    cancel(true /* mayInterruptIfRunning */);
+                    task.cancel(true /* mayInterruptIfRunning */);
                     return;
                 }
-                setException(convertErrorToException(code, message));
+                task.setException(convertErrorToException(code, message));
             }
         }
 
@@ -2553,12 +2578,19 @@ public class AccountManager {
                 }
             });
             mHandler = handler;
-            mResponse = new Response();
+            mResponse = new Response(this);
         }
 
         public abstract void doWork() throws RemoteException;
 
         public abstract T bundleToResult(Bundle bundle) throws AuthenticatorException;
+
+        private void setResultFromBundle(Bundle bundle) throws AuthenticatorException {
+            T result = bundleToResult(bundle);
+            if (result != null) {
+                set(result);
+            }
+        }
 
         protected void postRunnableToHandler(Runnable runnable) {
             Handler handler = (mHandler == null) ? mMainHandler : mHandler;
@@ -2573,15 +2605,32 @@ public class AccountManager {
             }
         }
 
-        protected class Response extends IAccountManagerResponse.Stub {
+        @Override
+        protected void done() {
+            ((Response) mResponse).clearTask();
+        }
+
+        /** Like {@link AmsTask.Response}, this must not hold on to the task once it is done. */
+        protected static class Response extends IAccountManagerResponse.Stub {
+            /** The task waiting for a response, or null once the task is done. */
+            private volatile BaseFutureTask<?> mTask;
+
+            Response(BaseFutureTask<?> task) {
+                mTask = task;
+            }
+
+            void clearTask() {
+                mTask = null;
+            }
+
             @Override
             public void onResult(Bundle bundle) {
+                final BaseFutureTask<?> task = mTask;
+                if (task == null) {
+                    return;
+                }
                 try {
-                    T result = bundleToResult(bundle);
-                    if (result == null) {
-                        return;
-                    }
-                    set(result);
+                    task.setResultFromBundle(bundle);
                     return;
                 } catch (ClassCastException e) {
                     // we will set the exception below
@@ -2593,14 +2642,18 @@ public class AccountManager {
 
             @Override
             public void onError(int code, String message) {
+                final BaseFutureTask<?> task = mTask;
+                if (task == null) {
+                    return;
+                }
                 if (code == ERROR_CODE_CANCELED || code == ERROR_CODE_USER_RESTRICTED
                         || code == ERROR_CODE_MANAGEMENT_DISABLED_FOR_ACCOUNT_TYPE) {
                     // the authenticator indicated that this request was canceled or we were
                     // forbidden to fulfill; cancel now
-                    cancel(true /* mayInterruptIfRunning */);
+                    task.cancel(true /* mayInterruptIfRunning */);
                     return;
                 }
-                setException(convertErrorToException(code, message));
+                task.setException(convertErrorToException(code, message));
             }
         }
     }
@@ -2615,6 +2668,7 @@ public class AccountManager {
 
         @Override
         protected void done() {
+            super.done();
             if (mCallback != null) {
                 postRunnableToHandler(new Runnable() {
                     @Override
@@ -2682,7 +2736,7 @@ public class AccountManager {
 
     }
 
-    private Exception convertErrorToException(int code, String message) {
+    private static Exception convertErrorToException(int code, String message) {
         if (code == ERROR_CODE_NETWORK_ERROR) {
             return new IOException(message);
         }
