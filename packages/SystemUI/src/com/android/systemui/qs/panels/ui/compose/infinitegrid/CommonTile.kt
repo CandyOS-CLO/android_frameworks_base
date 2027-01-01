@@ -105,6 +105,7 @@ import com.android.systemui.qs.panels.ui.compose.infinitegrid.CommonTileDefaults
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.CommonTileDefaults.TileLabelBlurWidth
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.CommonTileDefaults.longPressLabelSettings
 import com.android.systemui.qs.panels.ui.viewmodel.AccessibilityUiState
+import com.android.systemui.qs.shared.style.tileCornerRadius
 import com.android.systemui.res.R
 import platform.test.motion.compose.values.MotionTestValueKey
 import platform.test.motion.compose.values.motionTestValues
@@ -406,12 +407,18 @@ object CommonTileDefaults {
     val ActiveIconCornerRadius: Dp
         @Composable
         @ReadOnlyComposable
-        get() = dimensionResource(id = R.dimen.common_tile_default_active_icon_corner_radius)
+        get() =
+            tileCornerRadius(
+                dimensionResource(id = R.dimen.common_tile_default_active_icon_corner_radius)
+            )
 
     val ActiveTileCornerRadius: Dp
         @Composable
         @ReadOnlyComposable
-        get() = dimensionResource(id = R.dimen.common_tile_default_active_tile_corner_radius)
+        get() =
+            tileCornerRadius(
+                dimensionResource(id = R.dimen.common_tile_default_active_tile_corner_radius)
+            )
 
     val DualTargetEndPadding: Dp
         @Composable
@@ -421,12 +428,18 @@ object CommonTileDefaults {
     val InactiveIconCornerRadius: Dp
         @Composable
         @ReadOnlyComposable
-        get() = dimensionResource(id = R.dimen.common_tile_default_inactive_icon_corner_radius)
+        get() =
+            tileCornerRadius(
+                dimensionResource(id = R.dimen.common_tile_default_inactive_icon_corner_radius)
+            )
 
     val InactiveTileCornerRadius: Dp
         @Composable
         @ReadOnlyComposable
-        get() = dimensionResource(id = R.dimen.common_tile_default_inactive_tile_corner_radius)
+        get() =
+            tileCornerRadius(
+                dimensionResource(id = R.dimen.common_tile_default_inactive_tile_corner_radius)
+            )
 
     /** Dimensions for focus rings with wide corners */
     val TileDetailsEntryWideCornerRadius: Dp
