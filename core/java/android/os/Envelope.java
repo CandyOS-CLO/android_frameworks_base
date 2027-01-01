@@ -27,18 +27,18 @@ import java.util.Arrays;
  * @hide
  */
 public final class Envelope extends VibrationEffect implements Parcelable {
-    public static final @NonNull Parcelable.Creator<Envelope> CREATOR =
+    public static final @NonNull Parcelable.Creator<android.os.Envelope> CREATOR =
             new Parcelable.Creator<>() {
                 @Override
-                public Envelope createFromParcel(@NonNull Parcel in) {
+                public android.os.Envelope createFromParcel(@NonNull Parcel in) {
                     // Skip the type token
                     in.readInt();
-                    return new Envelope(in);
+                    return new android.os.Envelope(in);
                 }
 
                 @Override
-                public @NonNull Envelope[] newArray(int size) {
-                    return new Envelope[size];
+                public @NonNull android.os.Envelope[] newArray(int size) {
+                    return new android.os.Envelope[size];
                 }
             };
     private final int[] relativeTimeArr;
@@ -48,7 +48,7 @@ public final class Envelope extends VibrationEffect implements Parcelable {
     private final int amplitude;
 
     /**
-     * Creates an Envelope effect from a Parcel.
+     * Creates an android.os.Envelope effect from a Parcel.
      *
      * @param in The Parcel to read from
      * @hide
@@ -59,7 +59,7 @@ public final class Envelope extends VibrationEffect implements Parcelable {
     }
 
     /**
-     * Creates an Envelope effect with the specified parameters.
+     * Creates an android.os.Envelope effect with the specified parameters.
      *
      * @param relativeTimeArr The relative time array (length 4)
      * @param scaleArr        The scale array (length 4)
@@ -132,7 +132,7 @@ public final class Envelope extends VibrationEffect implements Parcelable {
      * @param defaultAmplitude The default amplitude
      * @return This effect instance
      */
-    public Envelope resolve(int defaultAmplitude) {
+    public android.os.Envelope resolve(int defaultAmplitude) {
         return this;
     }
 
@@ -142,7 +142,7 @@ public final class Envelope extends VibrationEffect implements Parcelable {
      * @param scaleFactor The scale factor
      * @return This effect instance
      */
-    public Envelope scale(float scaleFactor) {
+    public android.os.Envelope scale(float scaleFactor) {
         return this;
     }
 
@@ -196,7 +196,7 @@ public final class Envelope extends VibrationEffect implements Parcelable {
 
     @Override
     public boolean equals(Object o) {
-        if (!(o instanceof Envelope other)) {
+        if (!(o instanceof android.os.Envelope other)) {
             return false;
         }
         int[] timeArr = other.getRelativeTimeArr();
@@ -259,5 +259,12 @@ public final class Envelope extends VibrationEffect implements Parcelable {
     @Override
     public VibrationEffect applyEffectStrength(int effectStrength) {
         return null;
+    }
+
+    /** RichTap effects have no event representation. */
+    @Override
+    public @NonNull java.util.List<Event> getEvents() {
+        throw new UnsupportedOperationException(
+                "RichTap effects cannot be represented as a list of events");
     }
 }

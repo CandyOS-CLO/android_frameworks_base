@@ -294,7 +294,6 @@ class MobileConnectionRepositoryImpl(
                             )
                         }
                     }
-
                 telephonyManager.registerTelephonyCallback(bgDispatcher.asExecutor(), callback)
 // QTI_BEGIN: 2023-03-02: Data: SystemUI: Support side car 5G icon
                 awaitClose {
@@ -922,19 +921,19 @@ class MobileConnectionRepositoryImpl(
 
     @SuppressLint("MissingPermission")
     override val hasPrioritizedNetworkCapabilities: StateFlow<Boolean> =
-        conflatedCallbackFlow {
+        callbackFlow {
                 // Our network callback listens only for this.subId && net_cap_prioritize_latency
                 // therefore our state is a simple mapping of whether or not that network exists
                 val callback =
                     object : NetworkCallback() {
                         override fun onAvailable(network: Network) {
-                            logger.logPrioritizedNetworkAvailable(network.netId)
-                            trySend(true)
+                            logger.logPrioritizedNetworkAvailable(subId, network.netId)
+                            trySend { prev: Set<Int> -> prev + network.netId }
                         }
 
                         override fun onLost(network: Network) {
-                            logger.logPrioritizedNetworkLost(network.netId)
-                            trySend(false)
+                            logger.logPrioritizedNetworkLost(subId, network.netId)
+                            trySend { prev: Set<Int> -> prev - network.netId }
                         }
                     }
 
@@ -942,6 +941,8 @@ class MobileConnectionRepositoryImpl(
 
                 awaitClose { connectivityManager.unregisterNetworkCallback(callback) }
             }
+            .scan(initial = setOf<Int>()) { state, eventF -> eventF(state) }
+            .map { it.isNotEmpty() }
             .flowOn(bgDispatcher)
             .stateIn(scope, SharingStarted.WhileSubscribed(), false)
 

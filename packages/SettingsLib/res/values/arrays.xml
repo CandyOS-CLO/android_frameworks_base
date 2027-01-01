@@ -129,14 +129,14 @@
         <item>Filter RFCOMM channel</item>
     </string-array>
 
-    <!-- Values for Bluetooth HCI Snoop Filtered Logging -->
+        <!-- Values for Bluetooth HCI Snoop Filtered Logging -->
     <string-array name="bt_hci_snoop_log_filters_values" translatable="false">
         <item>headers</item>
         <item>profiles.a2dp</item>
         <item>profiles.rfcomm</item>
     </string-array>
 
-    <!-- Titles for Bluetooth HCI Snoop Filtered Logging -->
+        <!-- Titles for Bluetooth HCI Snoop Filtered Logging -->
     <string-array name="bt_hci_snoop_log_profile_filter_entries">
         <item>Disable</item>
         <item>Fill with string of characters</item>
@@ -144,7 +144,7 @@
         <item>Fully remove</item>
     </string-array>
 
-    <!-- Values for Bluetooth HCI Snoop Filtered Logging -->
+        <!-- Values for Bluetooth HCI Snoop Filtered Logging -->
     <string-array name="bt_hci_snoop_log_profile_filter_values" translatable="false">
         <item>disabled</item>
         <item>magic</item>
@@ -209,6 +209,8 @@
         <item>48.0 kHz</item>
         <item>88.2 kHz</item>
         <item>96.0 kHz</item>
+        <item>176.4 kHz</item>
+        <item>192.0 kHz</item>
     </string-array>
 
     <!-- Summaries for Bluetooth Audio Codec Sample Rate selection preference. [CHAR LIMIT=50]-->
@@ -218,6 +220,8 @@
         <item>48.0 kHz</item>
         <item>88.2 kHz</item>
         <item>96.0 kHz</item>
+        <item>176.4 kHz</item>
+        <item>192.0 kHz</item>
     </string-array>
 
     <!-- Titles for Bluetooth Audio Codec Bits Per Sample selection preference. [CHAR LIMIT=50] -->

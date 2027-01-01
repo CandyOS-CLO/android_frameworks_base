@@ -217,8 +217,7 @@ public class CarrierTextManagerTest extends SysuiTestCase {
                 mMainExecutor,
                 mBgExecutor,
                 mKeyguardUpdateMonitor,
-                mLogger,
-                mCarrierNameCustomization)
+                mLogger)
                 .setShowAirplaneMode(true)
                 .setShowMissingSim(true)
                 .build();

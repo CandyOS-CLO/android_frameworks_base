@@ -283,7 +283,6 @@ public class SurfaceUtils {
         }
 
         List<Size> highSpeedSizes = null;
-
         if (fpsRange == null) {
             highSpeedSizes = Arrays.asList(config.getHighSpeedVideoSizes());
         } else {
@@ -345,7 +344,6 @@ public class SurfaceUtils {
             /*out*/int[/*2*/] dimens);
 
     private static native long nativeGetSurfaceId(Surface surface);
-
     private static native long nativeGetSurfaceUniqueId(Surface surface);
 
     private static boolean isPrivilegedApp() {

@@ -109,6 +109,11 @@ final class WifiDisplayController implements DumpUtils.Dump {
     private boolean mWifiP2pEnabled;
     private boolean mWfdEnabled;
     private boolean mWfdEnabling;
+    // True if WFD info needs to be set in P2P IE once the P2P channel becomes available.
+    // This is set when updateWfdEnableState() is called but mWifiP2pChannel is null
+    // (channel is created lazily only when user opens Cast screen).
+    // When the channel is eventually created, this flag triggers the WFD info setup.
+    private boolean mWfdInfoSetOnChannelReady;
     private NetworkInfo mNetworkInfo;
 
     private final ArrayList<WifiP2pDevice> mAvailableWifiDisplayPeers =
@@ -203,18 +208,65 @@ final class WifiDisplayController implements DumpUtils.Dump {
 
     /**
      * Used to lazily retrieve WifiP2pManager service.
+     * Only creates P2P channel when wireless display is enabled AND discovery is requested.
      */
     private void retrieveWifiP2pManagerAndChannel() {
+        // Do nothing if wireless display is disabled in settings
+        if (!mWifiDisplayOnSetting) {
+            return;
+        }
+
+        // Channel is created lazily - only when a scan is requested (user opens Cast screen).
+        // Return early if scan is not requested or channel already exists.
+        if (!mScanRequested || mWifiP2pChannel != null) {
+            return;
+        }
+
+        // Lazily retrieve the P2P manager service if not already available
         if (mWifiP2pManager == null) {
             mWifiP2pManager = (WifiP2pManager)mContext.getSystemService(Context.WIFI_P2P_SERVICE);
+            if (mWifiP2pManager == null) {
+                Slog.e(TAG, "Failed to retrieve WifiP2pManager service.");
+                return;
+            }
         }
-        if (mWifiP2pChannel == null && mWifiP2pManager != null) {
-            mWifiP2pChannel = mWifiP2pManager.initialize(mContext, mHandler.getLooper(), null);
+
+        // Create the P2P channel
+        Slog.i(TAG, "Initializing P2P Channel");
+        mWifiP2pChannel = mWifiP2pManager.initialize(mContext, mHandler.getLooper(), null);
+
+        if (mWifiP2pChannel == null) {
+            Slog.e(TAG, "Failed to initialize WifiP2pManager channel.");
+            mWifiP2pManager = null;
+            return;
+        }
+
+        // Channel just created. If WFD info setup was deferred because channel
+        // was not available, trigger updateWfdEnableState() now to properly
+        // set WFD info in P2P IE and complete the WFD enable flow.
+        if (mWfdInfoSetOnChannelReady && mWifiP2pEnabled) {
+            Slog.i(TAG, "Channel available, triggering deferred WFD enable state");
+            mWfdInfoSetOnChannelReady = false;
+            updateWfdEnableState();
+        }
+    }
+
+    private void destroyWifiP2pChannel() {
+        if (mWifiP2pChannel != null) {
+            try {
+                mWifiP2pChannel.close();
+                Slog.i(TAG, "P2P Channel closed successfully");
+            } catch (Exception e) {
+                Slog.e(TAG, "Exception during P2P channel close: " + e.getMessage());
+            } finally {
+                mWifiP2pChannel = null;
+            }
         }
     }
 
     private void updateSettings() {
         final ContentResolver resolver = mContext.getContentResolver();
+        boolean previousWifiDisplayOnSetting = mWifiDisplayOnSetting;
         mWifiDisplayOnSetting = Settings.Global.getInt(resolver,
                 Settings.Global.WIFI_DISPLAY_ON, 0) != 0;
         mWifiDisplayCertMode = Settings.Global.getInt(resolver,
@@ -226,6 +278,11 @@ final class WifiDisplayController implements DumpUtils.Dump {
                   Settings.Global.WIFI_DISPLAY_WPS_CONFIG, WpsInfo.INVALID);
         }
 
+        // Clean up P2P channel if wireless display is disabled
+        if (previousWifiDisplayOnSetting && !mWifiDisplayOnSetting) {
+            destroyWifiP2pChannel();
+            mWifiP2pManager = null;
+        }
         updateWfdEnableState();
     }
 
@@ -235,6 +292,7 @@ final class WifiDisplayController implements DumpUtils.Dump {
         pw.println("mWifiP2pEnabled=" + mWifiP2pEnabled);
         pw.println("mWfdEnabled=" + mWfdEnabled);
         pw.println("mWfdEnabling=" + mWfdEnabling);
+        pw.println("mWfdInfoSetOnChannelReady=" + mWfdInfoSetOnChannelReady);
         pw.println("mNetworkInfo=" + mNetworkInfo);
         pw.println("mScanRequested=" + mScanRequested);
         pw.println("mDiscoverPeersInProgress=" + mDiscoverPeersInProgress);
@@ -295,10 +353,28 @@ final class WifiDisplayController implements DumpUtils.Dump {
         }
     }
 
+    private boolean isCastingActive() {
+        return (mConnectedDevice != null // Connected to device
+                || mConnectingDevice != null // Connecting to device
+                || mDesiredDevice != null // Want to connect
+                || mRemoteDisplayConnected // RTSP streaming active
+                || mRemoteDisplay != null // Display listener active
+                || mDisconnectingDevice != null); // Disconnecting (still active)
+    }
+
     public void requestStopScan() {
         if (mScanRequested) {
             mScanRequested = false;
             updateScanState();
+
+            // Check if casting is in-progress
+            if (!isCastingActive()) {
+                // Only close channel if no casting activity and WFD is disconnected
+                if (mWifiP2pChannel != null
+                        && (mNetworkInfo == null || !mNetworkInfo.isConnectedOrConnecting())) {
+                    destroyWifiP2pChannel();
+                }
+            }
         }
     }
 
@@ -339,6 +415,23 @@ final class WifiDisplayController implements DumpUtils.Dump {
             // WFD should be enabled.
             if (!mWfdEnabled && !mWfdEnabling) {
                 mWfdEnabling = true;
+                retrieveWifiP2pManagerAndChannel();
+                if (mWifiP2pManager == null) {
+                    Slog.e(TAG, "Failed to enable WFD, Invalid mWifiP2pManager");
+                    mWfdEnabling = false;
+                    return;
+                }
+
+                // Only set WFD info if we have a valid p2p channel
+                if (mWifiP2pChannel == null) {
+                    Slog.i(TAG, "Skip setting WFDinfo in P2P IE, channel not yet created."
+                            + " Will set WFD info once channel is available.");
+                    mWfdEnabling = false;
+                    mWfdInfoSetOnChannelReady = true;
+                    // Do NOT set mWfdEnabled = true here, wait until WFD info is actually set
+                    reportFeatureState();
+                    return;
+                }
 
                 wfdInfo.setEnabled(true);
                 wfdInfo.setDeviceType(WifiP2pWfdInfo.DEVICE_TYPE_WFD_SOURCE);
@@ -374,25 +467,31 @@ final class WifiDisplayController implements DumpUtils.Dump {
         } else {
             // WFD should be disabled.
             if (mWfdEnabled || mWfdEnabling) {
-                wfdInfo.setEnabled(false);
-                mWifiP2pManager.setWfdInfo(mWifiP2pChannel, wfdInfo, new ActionListener() {
-                    @Override
-                    public void onSuccess() {
-                        if (DEBUG) {
-                            Slog.d(TAG, "Successfully set WFD info.");
+                if (mWifiP2pManager != null && mWifiP2pChannel != null) {
+                    WifiP2pWfdInfo wfdInfo = new WifiP2pWfdInfo();
+                    wfdInfo.setEnabled(false);
+                    mWifiP2pManager.setWfdInfo(mWifiP2pChannel, wfdInfo, new ActionListener() {
+                        @Override
+                        public void onSuccess() {
+                            if (DEBUG) {
+                                Slog.d(TAG, "Successfully set WFD info to disabled.");
+                            }
                         }
-                    }
 
-                    @Override
-                    public void onFailure(int reason) {
-                        if (DEBUG) {
-                            Slog.d(TAG, "Failed to set WFD info with reason " + reason + ".");
+                        @Override
+                        public void onFailure(int reason) {
+                            if (DEBUG) {
+                                Slog.d(TAG,
+                                        "Failed to set WFD info to disabled with reason "
+                                        + reason + ".");
+                            }
                         }
-                    }
-                });
+                    });
+                }
             }
             mWfdEnabling = false;
             mWfdEnabled = false;
+            mWfdInfoSetOnChannelReady = false;
             reportFeatureState();
             updateScanState();
             disconnect();
@@ -418,9 +517,13 @@ final class WifiDisplayController implements DumpUtils.Dump {
     }
 
     private void updateScanState() {
-        if (mScanRequested && mWfdEnabled &&
-            (mDesiredDevice == null) && (mConnectedDevice == null)
-                && (mDisconnectingDevice == null)) {
+        // WFD is ready for scanning if:
+        // 1. mWfdEnabled = true (WFD info successfully set in P2P IE), OR
+        // 2. mWfdInfoSetOnChannelReady = true (WFD logically enabled,
+        //    waiting for P2P channel creation)
+        boolean isWfdReadyForScan = mWfdEnabled || mWfdInfoSetOnChannelReady;
+        if (mScanRequested && isWfdReadyForScan
+                && mDesiredDevice == null) {
             if (!mDiscoverPeersInProgress) {
                 Slog.i(TAG, "Starting Wifi display scan.");
                 mDiscoverPeersInProgress = true;
@@ -446,6 +549,15 @@ final class WifiDisplayController implements DumpUtils.Dump {
     }
 
     private void tryDiscoverPeers() {
+        retrieveWifiP2pManagerAndChannel();
+        if (mWifiP2pManager == null) {
+            Slog.e(TAG, "Failed to discover peers, invalid mWifiP2pManager");
+            return;
+        }
+        if (mWifiP2pChannel == null) {
+            Slog.e(TAG, "Failed to discover peers, invalid mWifiP2pChannel");
+            return;
+        }
         mWifiP2pManager.discoverPeers(mWifiP2pChannel, new ActionListener() {
             @Override
             public void onSuccess() {
@@ -474,24 +586,35 @@ final class WifiDisplayController implements DumpUtils.Dump {
     }
 
     private void stopPeerDiscovery() {
-        mWifiP2pManager.stopPeerDiscovery(mWifiP2pChannel, new ActionListener() {
-            @Override
-            public void onSuccess() {
-                if (DEBUG) {
-                    Slog.d(TAG, "Stop peer discovery succeeded.");
+        if (mWifiP2pManager != null && mWifiP2pChannel != null) {
+            mWifiP2pManager.stopPeerDiscovery(mWifiP2pChannel, new ActionListener() {
+                @Override
+                public void onSuccess() {
+                    if (DEBUG) {
+                        Slog.d(TAG, "Stop peer discovery succeeded.");
+                    }
                 }
-            }
 
-            @Override
-            public void onFailure(int reason) {
-                if (DEBUG) {
-                    Slog.d(TAG, "Stop peer discovery failed with reason " + reason + ".");
+                @Override
+                public void onFailure(int reason) {
+                    if (DEBUG) {
+                        Slog.d(TAG, "Stop peer discovery failed with reason " + reason + ".");
+                    }
                 }
-            }
-        });
+            });
+        }
     }
 
     private void requestPeers() {
+        retrieveWifiP2pManagerAndChannel();
+        if (mWifiP2pManager == null) {
+            Slog.e(TAG, "Request peers failed, invalid mWifiP2pManager");
+            return;
+        }
+        if (mWifiP2pChannel == null) {
+            Slog.e(TAG, "Request peers failed, invalid mWifiP2pChannel");
+            return;
+        }
         mWifiP2pManager.requestPeers(mWifiP2pChannel, new PeerListListener() {
             @Override
             public void onPeersAvailable(WifiP2pDeviceList peers) {
@@ -600,6 +723,7 @@ final class WifiDisplayController implements DumpUtils.Dump {
             Slog.i(TAG, "already handle the preexisting p2p connection status");
             return;
         }
+
         mDesiredDevice = device;
         mConnectionRetriesLeft = CONNECT_MAX_RETRIES;
         updateConnection();
@@ -624,17 +748,15 @@ final class WifiDisplayController implements DumpUtils.Dump {
      * connection is established (or not).
      */
     private void updateConnection() {
-        if(DEBUGV) {
-            //new Throwable("WFD_DBG").printStackTrace();
-            StackTraceElement[] st = Thread.currentThread().getStackTrace();
-            for(int i = 2 ; i < st.length && i < 5; i++) {
-                Slog.i(TAG,st[i].toString());
-            }
-            dump();
-        }
+        retrieveWifiP2pManagerAndChannel();
         // Step 0. Stop scans if necessary to prevent interference while connected.
         // Resume scans later when no longer attempting to connect.
         updateScanState();
+        if (mWifiP2pManager == null && mDesiredDevice != null) {
+            Slog.e(TAG, "Failed in updateConnection, invalid mWifiP2pManager");
+            handleConnectionFailure(false);
+            return;
+        }
 
         // Step 1. Before we try to connect to a new device, tell the system we
         // have disconnected from the old one.
@@ -743,6 +865,7 @@ final class WifiDisplayController implements DumpUtils.Dump {
                 mListener.onDisplaySessionInfo(getSessionInfo(mConnectedDeviceGroupInfo, 0));
             }
             unadvertiseDisplay();
+            destroyWifiP2pChannel();
             return; // done
         }
 
@@ -937,9 +1060,6 @@ final class WifiDisplayController implements DumpUtils.Dump {
 
     private void handleStateChanged(boolean enabled) {
         mWifiP2pEnabled = enabled;
-        if (enabled) {
-            retrieveWifiP2pManagerAndChannel();
-        }
         updateWfdEnableState();
     }
 
@@ -955,15 +1075,16 @@ final class WifiDisplayController implements DumpUtils.Dump {
 
     private void handleConnectionChanged(NetworkInfo networkInfo) {
         mNetworkInfo = networkInfo;
-        if (mWfdEnabled && networkInfo.isConnected()) {
+        retrieveWifiP2pManagerAndChannel();
+        if (mWifiP2pManager != null && mWfdEnabled && networkInfo.isConnected()) {
             if (mDesiredDevice != null || mWifiDisplayCertMode) {
                 mWifiP2pManager.requestGroupInfo(mWifiP2pChannel, new GroupInfoListener() {
                     @Override
                     public void onGroupInfoAvailable(WifiP2pGroup info) {
-                        if(info == null) {
-                           return;
+                        if (info == null) {
+                            Slog.e(TAG, "Invalid Group Info");
+                            return;
                         }
-
                         if (DEBUG) {
                             Slog.d(TAG, "Received group info: " + describeWifiP2pGroup(info));
                         }
@@ -1150,6 +1271,11 @@ final class WifiDisplayController implements DumpUtils.Dump {
         if (mNetworkInfo == null || !mNetworkInfo.isConnected() || mWifiDisplayCertMode) {
             return false;
         }
+        retrieveWifiP2pManagerAndChannel();
+        if (mWifiP2pManager == null) {
+            Slog.e(TAG, "Invalid mWifiP2pManager");
+            return false;
+        }
         Slog.i(TAG, "handle the preexisting p2p connection status");
         mWifiP2pManager.requestGroupInfo(mWifiP2pChannel, new GroupInfoListener() {
             @Override
@@ -1159,7 +1285,6 @@ final class WifiDisplayController implements DumpUtils.Dump {
                 }
                 if (contains(info, device)) {
                     Slog.i(TAG, "already connected to the desired device: " + device.deviceName);
-                    updateConnection();
                     handleConnectionChanged(mNetworkInfo);
                 } else {
                     mWifiP2pManager.removeGroup(mWifiP2pChannel, new ActionListener() {
@@ -1167,7 +1292,6 @@ final class WifiDisplayController implements DumpUtils.Dump {
                         public void onSuccess() {
                             Slog.i(TAG, "disconnect the old device");
                         }
-
                         @Override
                         public void onFailure(int reason) {
                             Slog.i(TAG, "Failed to disconnect the old device: reason=" + reason);
@@ -1214,10 +1338,10 @@ final class WifiDisplayController implements DumpUtils.Dump {
     }
 
     private static boolean isWifiDisplay(WifiP2pDevice device) {
+        if (device == null) return false;
         WifiP2pWfdInfo wfdInfo = device.getWfdInfo();
-        return wfdInfo != null
-                && wfdInfo.isEnabled()
-                && isPrimarySinkDeviceType(wfdInfo.getDeviceType());
+        return wfdInfo != null && wfdInfo.isEnabled()
+                               && isPrimarySinkDeviceType(wfdInfo.getDeviceType());
     }
 
     private static boolean isPrimarySinkDeviceType(int deviceType) {
@@ -1273,7 +1397,8 @@ final class WifiDisplayController implements DumpUtils.Dump {
                 handleConnectionChanged(networkInfo);
             } else if (action.equals(WifiP2pManager.WIFI_P2P_THIS_DEVICE_CHANGED_ACTION)) {
                 mThisDevice = (WifiP2pDevice) intent.getParcelableExtra(
-                        WifiP2pManager.EXTRA_WIFI_P2P_DEVICE, android.net.wifi.p2p.WifiP2pDevice.class);
+                        WifiP2pManager.EXTRA_WIFI_P2P_DEVICE,
+                        android.net.wifi.p2p.WifiP2pDevice.class);
                 if (DEBUG) {
                     Slog.d(TAG, "Received WIFI_P2P_THIS_DEVICE_CHANGED_ACTION: mThisDevice= "
                             + mThisDevice);

@@ -55,6 +55,7 @@ import com.android.systemui.plugins.qs.TileDetailsViewModel;
 import com.android.systemui.plugins.statusbar.StatusBarStateController;
 import com.android.systemui.qs.QSHost;
 import com.android.systemui.qs.QsEventLogger;
+import com.android.systemui.qs.flags.QsTilesAccessibilityImprovements;
 import com.android.systemui.qs.logging.QSLogger;
 import com.android.systemui.qs.tileimpl.QSTileImpl;
 import com.android.systemui.qs.tiles.dialog.CastDetailsViewModel;
@@ -94,6 +95,7 @@ public class CastTile extends QSTileImpl<BooleanState> {
 
     private final CastDetailsViewModel.Factory mCastDetailsViewModelFactory;
     private final DialogCreator mDialogCreator;
+    private final SystemUIDialog.DismissReceiver.Factory mDismissReceiverFactory;
 
     @Inject
     public CastTile(
@@ -114,7 +116,8 @@ public class CastTile extends QSTileImpl<BooleanState> {
             TileJavaAdapter javaAdapter,
             ShadeDialogContextInteractor shadeDialogContextInteractor,
             CastDetailsViewModel.Factory castDetailsViewModelFactory,
-            DialogCreator dialogCreator
+            DialogCreator dialogCreator,
+            SystemUIDialog.DismissReceiver.Factory dismissReceiverFactory
     ) {
         super(host, uiEventLogger, backgroundLooper, mainHandler, falsingManager, metricsLogger,
                 statusBarStateController, activityStarter, qsLogger);
@@ -125,6 +128,7 @@ public class CastTile extends QSTileImpl<BooleanState> {
         mShadeDialogContextInteractor = shadeDialogContextInteractor;
         mCastDetailsViewModelFactory = castDetailsViewModelFactory;
         mDialogCreator = dialogCreator;
+        mDismissReceiverFactory = dismissReceiverFactory;
         mController.observe(this, mCallback);
         mKeyguard.observe(this, mCallback);
         mJavaAdapter.bind(
@@ -274,7 +278,7 @@ public class CastTile extends QSTileImpl<BooleanState> {
                     }, R.style.Theme_SystemUI_Dialog_Cast, false /* showProgressBarWhenEmpty */);
             holder.init(dialog);
             SystemUIDialog.setShowForAllUsers(dialog, true);
-            SystemUIDialog.registerDismissListener(dialog);
+            SystemUIDialog.registerDismissListener(dialog, mDismissReceiverFactory);
             SystemUIDialog.setWindowOnTop(dialog, mKeyguard.isShowing());
             SystemUIDialog.setDialogSize(dialog);
             SystemUIDialog.resetElevation(dialog);
@@ -355,7 +359,14 @@ public class CastTile extends QSTileImpl<BooleanState> {
         if (!TextUtils.isEmpty(state.secondaryLabel)) {
             stateDescriptionParts.add(state.secondaryLabel);
         }
-        state.stateDescription = String.join(", ", stateDescriptionParts);
+        if (QsTilesAccessibilityImprovements.isEnabled()) {
+            if (!stateDescriptionParts.isEmpty()) {
+                state.contentDescription =
+                    state.contentDescription + ", " + String.join(", ", stateDescriptionParts);
+            }
+        } else {
+            state.stateDescription = String.join(", ", stateDescriptionParts);
+        }
     }
 
     @Override

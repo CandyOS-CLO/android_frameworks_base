@@ -97,6 +97,7 @@ import androidx.test.runner.AndroidJUnit4;
 
 import com.android.internal.R;
 import com.android.server.FgThread;
+import com.android.server.IoThread;
 import com.android.server.LocalServices;
 import com.android.server.location.fudger.LocationFudgerCache;
 import com.android.server.location.injector.FakeUserInfoHelper;
@@ -194,7 +195,7 @@ public class LocationProviderManagerTest {
                 .when(mContext)
                 .checkCallingOrSelfPermission(MISSING_PERMISSION);
 
-        mInjector = new TestInjector(mContext);
+        mInjector = spy(new TestInjector(mContext));
         mInjector.getUserInfoHelper().setUserVisible(CURRENT_USER, true);
         mInjector.getUserInfoHelper().startUser(OTHER_USER);
         mInjector.getUserInfoHelper().setUserVisible(OTHER_USER, true);
@@ -236,6 +237,12 @@ public class LocationProviderManagerTest {
         while (++count < 10 && !latch.await(10, TimeUnit.MILLISECONDS)) {
             FgThread.get().getLooper().getThread().interrupt();
         }
+    }
+
+    private void waitForIoThread() throws InterruptedException {
+        CountDownLatch latch = new CountDownLatch(1);
+        IoThread.getExecutor().execute(latch::countDown);
+        assertThat(latch.await(5, TimeUnit.SECONDS)).isTrue();
     }
 
     @Test
@@ -1206,6 +1213,7 @@ public class LocationProviderManagerTest {
         mInjector.getLocationPermissionsHelper()
                 .revokePermission(IDENTITY.getPackageName(), ACCESS_COARSE_LOCATION);
         mInjector.getEmergencyHelper().setInEmergency(true);
+
         mInjector
                 .getSettingsHelper()
                 .setIgnoreSettingsAllowlist(
@@ -1486,7 +1494,7 @@ public class LocationProviderManagerTest {
         loc.setAltitude(mRandom.nextDouble());
         loc.setVerticalAccuracyMeters(mRandom.nextFloat());
         mProvider.setProviderLocation(LocationResult.wrap(loc));
-        Thread.sleep(1000);
+        waitForIoThread();
 
         // Register listener and reset provider location to capture.
         ILocationListener listener = createMockLocationListener();
@@ -1513,7 +1521,7 @@ public class LocationProviderManagerTest {
         loc.setAltitude(mRandom.nextDouble());
         loc.setVerticalAccuracyMeters(mRandom.nextFloat());
         mProvider.setProviderLocation(LocationResult.wrap(loc));
-        Thread.sleep(1000);
+        waitForIoThread();
 
         // Register listener and reset provider location with no vertical accuracy to capture.
         ILocationListener listener = createMockLocationListener();
@@ -1541,7 +1549,7 @@ public class LocationProviderManagerTest {
         loc.setAltitude(mRandom.nextDouble());
         loc.setVerticalAccuracyMeters(mRandom.nextFloat());
         mProvider.setProviderLocation(LocationResult.wrap(loc));
-        Thread.sleep(1000);
+        waitForIoThread();
 
         // Register listener and reset provider location with no altitude to capture.
         ILocationListener listener = createMockLocationListener();
@@ -1569,7 +1577,7 @@ public class LocationProviderManagerTest {
         loc.setAltitude(mRandom.nextDouble());
         loc.setVerticalAccuracyMeters(mRandom.nextFloat());
         mProvider.setProviderLocation(LocationResult.wrap(loc));
-        Thread.sleep(1000);
+        waitForIoThread();
 
         // Register listener and reset provider location with invalid altitude to capture.
         ILocationListener listener = createMockLocationListener();
@@ -1597,7 +1605,7 @@ public class LocationProviderManagerTest {
         loc.setAltitude(mRandom.nextDouble());
         loc.setVerticalAccuracyMeters(mRandom.nextFloat());
         mProvider.setProviderLocation(LocationResult.wrap(loc));
-        Thread.sleep(1000);
+        waitForIoThread();
 
         // Register listener and reset provider location to capture.
         ILocationListener listener = createMockLocationListener();

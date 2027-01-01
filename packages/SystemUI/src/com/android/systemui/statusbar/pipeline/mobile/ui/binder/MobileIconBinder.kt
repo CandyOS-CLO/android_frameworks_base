@@ -21,6 +21,7 @@
  */
 
 package com.android.systemui.statusbar.pipeline.mobile.ui.binder
+
 import android.annotation.ColorInt
 import android.content.res.ColorStateList
 import android.view.View
@@ -32,8 +33,6 @@ import android.widget.ImageView
 import android.widget.Space
 import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.settingslib.graph.SignalDrawable
 import com.android.systemui.common.ui.binder.IconViewBinder
@@ -46,14 +45,19 @@ import com.android.systemui.statusbar.core.NewStatusBarIcons
 import com.android.systemui.statusbar.phone.StatusBarLocation
 import com.android.systemui.statusbar.pipeline.mobile.domain.model.SignalIconModel
 import com.android.systemui.statusbar.pipeline.mobile.ui.MobileViewLogger
+import com.android.systemui.statusbar.pipeline.mobile.ui.model.NetworkType
 import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.LocationBasedMobileViewModel
 import com.android.systemui.statusbar.pipeline.shared.ui.binder.ModernStatusBarViewBinding
 import com.android.systemui.statusbar.pipeline.shared.ui.binder.ModernStatusBarViewVisibilityHelper
 import com.android.systemui.util.kotlin.pairwiseBy
+import com.android.systemui.utils.lifecycle.repeatOnLifecycle
+import com.android.systemui.utils.lifecycle.sysuiLifecycleScope
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+
 data class MobileIconColors(@ColorInt val tint: Int, @ColorInt val contrast: Int)
+
 object MobileIconBinder {
     /** Binds the view to the view-model, continuing to update the former based on the latter */
     @JvmStatic
@@ -77,9 +81,11 @@ object MobileIconBinder {
         val volteView = view.requireViewById<ImageView>(R.id.mobile_volte)
         view.isVisible = viewModel.isVisible.value
         iconView.isVisible = true
+
         // TODO(b/238425913): We should log this visibility state.
         @StatusBarIconView.VisibleState
         val visibilityState: MutableStateFlow<Int> = MutableStateFlow(initialVisibilityState)
+
         val iconTint: MutableStateFlow<MobileIconColors> =
             MutableStateFlow(
                 MobileIconColors(
@@ -88,9 +94,11 @@ object MobileIconBinder {
                 )
             )
         val decorTint: MutableStateFlow<Int> = MutableStateFlow(viewModel.defaultColor)
+
         var isCollecting = false
+
         view.repeatWhenAttached {
-            lifecycleScope.launch {
+            sysuiLifecycleScope.launch {
                 repeatOnLifecycle(Lifecycle.State.CREATED) {
                     // isVisible controls the visibility state of the outer group, and thus it needs
                     // to run in the CREATED lifecycle so it can continue to watch while invisible
@@ -110,10 +118,12 @@ object MobileIconBinder {
                     }
                 }
             }
-            lifecycleScope.launch {
+
+            sysuiLifecycleScope.launch {
                 repeatOnLifecycle(Lifecycle.State.STARTED) {
                     logger.logCollectionStarted(view, viewModel)
                     isCollecting = true
+
                     launch {
                         visibilityState.collect { state ->
                             ModernStatusBarViewVisibilityHelper.setVisibilityState(
@@ -121,9 +131,11 @@ object MobileIconBinder {
                                 mobileGroupView,
                                 dotView,
                             )
+
                             view.requestLayout()
                         }
                     }
+
                     // Set the icon for the triangle
                     launch {
                         viewModel.icon
@@ -169,24 +181,28 @@ object MobileIconBinder {
                                     )
                                     IconViewBinder.bind(newIcon.icon, iconView)
                                 }
+
                                 if (shouldRequestLayout) {
                                     iconView.requestLayout()
                                 }
                             }
                     }
+
                     launch {
                         viewModel.contentDescription.distinctUntilChanged().collect {
                             MobileContentDescriptionViewBinder.bind(it, view)
                         }
                     }
+
                     // Set the network type icon
                     launch {
-                        viewModel.networkTypeIcon.distinctUntilChanged().collect { dataTypeId ->
+                        viewModel.networkTypeIcon.distinctUntilChanged().collect { networkType ->
                             viewModel.verboseLogger?.logBinderReceivedNetworkTypeIcon(
                                 view,
                                 viewModel.subscriptionId,
-                                dataTypeId,
+                                networkType as NetworkType?,
                             )
+                            val dataTypeId = (networkType as? NetworkType.Drawable)?.wrapped
                             dataTypeId?.let { IconViewBinder.bind(dataTypeId, networkTypeView) }
                             val prevVis = networkTypeContainer.visibility
                             networkTypeContainer.visibility =
@@ -199,10 +215,12 @@ object MobileIconBinder {
                             }
                         }
                     }
+
                     // Set the network type background
                     launch {
                         viewModel.networkTypeBackground.collect { background ->
                             networkTypeContainer.setBackgroundResource(background?.resId ?: 0)
+
                             // Tint will invert when this bit changes
                             if (background?.resId != null) {
                                 networkTypeContainer.backgroundTintList =
@@ -233,12 +251,15 @@ object MobileIconBinder {
                             activityContainer.isVisible = it
                         }
                     }
+
                     // Set the tint
                     launch {
                         iconTint.collect { colors ->
                             val tint = ColorStateList.valueOf(colors.tint)
                             val contrast = ColorStateList.valueOf(colors.contrast)
+
                             iconView.imageTintList = tint
+
                             // If the bg is visible, tint it and use the contrast for the fg
                             if (viewModel.networkTypeBackground.value != null) {
                                 networkTypeContainer.backgroundTintList = tint
@@ -275,6 +296,7 @@ object MobileIconBinder {
                     launch { viewModel.showSignalStrengthIcon.collect { iconView.isVisible = it } }
 
                     launch { decorTint.collect { tint -> dotView.setDecorColor(tint) } }
+
                     try {
                         awaitCancellation()
                     } finally {
@@ -284,19 +306,24 @@ object MobileIconBinder {
                 }
             }
         }
+
         return object : ModernStatusBarViewBinding {
             override fun getShouldIconBeVisible(): Boolean {
                 return viewModel.isVisible.value
             }
+
             override fun onVisibilityStateChanged(@StatusBarIconView.VisibleState state: Int) {
                 visibilityState.value = state
             }
+
             override fun onIconTintChanged(newTint: Int, contrastTint: Int) {
                 iconTint.value = MobileIconColors(tint = newTint, contrast = contrastTint)
             }
+
             override fun onDecorTintChanged(newTint: Int) {
                 decorTint.value = newTint
             }
+
             override fun isCollecting(): Boolean {
                 return isCollecting
             }

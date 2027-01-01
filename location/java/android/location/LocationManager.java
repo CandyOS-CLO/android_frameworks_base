@@ -29,8 +29,10 @@ import static com.android.internal.util.ConcurrentUtils.DIRECT_EXECUTOR;
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RemovedFromApi;
 import android.annotation.RequiresFeature;
 import android.annotation.RequiresPermission;
 import android.annotation.SdkConstant;
@@ -102,9 +104,8 @@ public class LocationManager {
     /**
      * For apps targeting Android S and above, immutable PendingIntents passed into location APIs
      * will generate an IllegalArgumentException.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledAfter(targetSdkVersion = Build.VERSION_CODES.R)
     public static final long BLOCK_IMMUTABLE_PENDING_INTENTS = 171317480L;
@@ -112,9 +113,8 @@ public class LocationManager {
     /**
      * For apps targeting Android S and above, LocationRequest system APIs may not be used with
      * PendingIntent location requests.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledAfter(targetSdkVersion = Build.VERSION_CODES.R)
     public static final long BLOCK_PENDING_INTENT_SYSTEM_API_USAGE = 169887240L;
@@ -122,9 +122,8 @@ public class LocationManager {
     /**
      * For apps targeting Android S and above, location clients may receive historical locations
      * (from before the present time) under some circumstances.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledAfter(targetSdkVersion = Build.VERSION_CODES.R)
     public static final long DELIVER_HISTORICAL_LOCATIONS = 73144566L;
@@ -132,9 +131,8 @@ public class LocationManager {
     /**
      * For apps targeting Android R and above, {@link #getProvider(String)} will no longer throw any
      * security exceptions.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledAfter(targetSdkVersion = Build.VERSION_CODES.Q)
     public static final long GET_PROVIDER_SECURITY_EXCEPTIONS = 150935354L;
@@ -142,9 +140,8 @@ public class LocationManager {
     /**
      * For apps targeting Android K and above, supplied {@link PendingIntent}s must be targeted to a
      * specific package.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledAfter(targetSdkVersion = Build.VERSION_CODES.JELLY_BEAN)
     public static final long BLOCK_UNTARGETED_PENDING_INTENTS = 148963590L;
@@ -152,9 +149,8 @@ public class LocationManager {
     /**
      * For apps targeting Android K and above, incomplete locations may not be passed to
      * {@link #setTestProviderLocation}.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledAfter(targetSdkVersion = Build.VERSION_CODES.JELLY_BEAN)
     public static final long BLOCK_INCOMPLETE_LOCATIONS = 148964793L;
@@ -162,9 +158,8 @@ public class LocationManager {
     /**
      * For apps targeting Android S and above, all {@link GpsStatus} API usage must be replaced with
      * {@link GnssStatus} APIs.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledAfter(targetSdkVersion = Build.VERSION_CODES.R)
     public static final long BLOCK_GPS_STATUS_USAGE = 144027538L;
@@ -204,8 +199,6 @@ public class LocationManager {
      * provider will only be available when the GPS_PROVIDER is overridden with a proxy using {@link
      * android.location.provider.LocationProviderBase#ACTION_GNSS_PROVIDER}, and is intended only
      * for use internally by the location provider system.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.LOCATION_HARDWARE)
@@ -345,8 +338,6 @@ public class LocationManager {
      *
      * @see #EXTRA_ADAS_GNSS_ENABLED
      * @see #isAdasGnssLocationEnabled()
-     *
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
@@ -358,8 +349,6 @@ public class LocationManager {
      * the boolean enabled state of ADAS GNSS location.
      *
      * @see #ACTION_ADAS_GNSS_ENABLED_CHANGED
-     *
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_ADAS_GNSS_ENABLED = "android.location.extra.ADAS_GNSS_ENABLED";
@@ -369,10 +358,9 @@ public class LocationManager {
      * has either started or stopped being active.  The current state of
      * active location requests should be read from AppOpsManager using
      * {@code OP_MONITOR_HIGH_POWER_LOCATION}.
-     *
-     * @hide
      * @deprecated This action is unnecessary from Android S forward.
      */
+    @Hide
     @Deprecated
     public static final String HIGH_POWER_REQUEST_CHANGE_ACTION =
             "android.location.HIGH_POWER_REQUEST_CHANGE";
@@ -416,9 +404,8 @@ public class LocationManager {
      *
      * <p>This broadcast receiver will never actually be invoked. See also
      * {#METADATA_SETTINGS_FOOTER_STRING}.
-     *
-     * @hide
      */
+    @Hide
     public static final String SETTINGS_FOOTER_DISPLAYED_ACTION =
             "com.android.settings.location.DISPLAYED_FOOTER";
 
@@ -428,9 +415,8 @@ public class LocationManager {
      * only by apps that are included in the system image.
      *
      * <p>See {@link #SETTINGS_FOOTER_DISPLAYED_ACTION} for more detail on how to use.
-     *
-     * @hide
      */
+    @Hide
     public static final String METADATA_SETTINGS_FOOTER_STRING =
             "com.android.settings.location.FOOTER_STRING";
 
@@ -442,9 +428,8 @@ public class LocationManager {
      * ignored.
      *
      * <p>See {@link #SETTINGS_FOOTER_DISPLAYED_ACTION} for more detail on how to use.
-     *
-     * @hide
      */
+    @Hide
     public static final String METADATA_SETTINGS_FOOTER_HTML =
             "com.android.settings.location.FOOTER_HTML";
 
@@ -491,17 +476,12 @@ public class LocationManager {
     final Context mContext;
     final ILocationManager mService;
 
-    /**
-     * @hide
-     */
+    @Hide
     public LocationManager(@NonNull Context context, @NonNull ILocationManager service) {
         mContext = Objects.requireNonNull(context);
         mService = Objects.requireNonNull(service);
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public @NonNull String[] getBackgroundThrottlingWhitelist() {
         try {
@@ -513,7 +493,6 @@ public class LocationManager {
 
     /**
      * @deprecated Do not use.
-     * @hide
      */
     @Deprecated
     @TestApi
@@ -523,7 +502,6 @@ public class LocationManager {
 
     /**
      * For testing purposes only.
-     * @hide
      */
     @TestApi
     public @NonNull PackageTagsList getIgnoreSettingsAllowlist() {
@@ -536,10 +514,7 @@ public class LocationManager {
 
     /**
      * Returns ADAS packages and their associated attribution tags.
-     *
-     * @hide
      */
-    @FlaggedApi(Flags.FLAG_CHANGE_GET_ADAS_ALLOWLIST_FROM_HIDDEN_TO_SYSTEM)
     @SystemApi
     @RequiresPermission(Manifest.permission.READ_LOCATION_BYPASS_ALLOWLIST)
     public @NonNull PackageTagsList getAdasAllowlist() {
@@ -552,8 +527,6 @@ public class LocationManager {
 
     /**
      * Returns the extra location controller package on the device.
-     *
-     * @hide
      */
     @SystemApi
     public @Nullable String getExtraLocationControllerPackage() {
@@ -566,8 +539,6 @@ public class LocationManager {
 
     /**
      * Set the extra location controller package for location services on the device.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.LOCATION_HARDWARE)
@@ -581,8 +552,6 @@ public class LocationManager {
 
     /**
      * Set whether the extra location controller package is currently enabled on the device.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.LOCATION_HARDWARE)
@@ -596,8 +565,6 @@ public class LocationManager {
 
     /**
      * Returns whether extra location controller package is currently enabled on the device.
-     *
-     * @hide
      */
     @SystemApi
     public boolean isExtraLocationControllerPackageEnabled() {
@@ -610,11 +577,9 @@ public class LocationManager {
 
     /**
      * Set the extra location controller package for location services on the device.
-     *
-     * @removed
      * @deprecated Use {@link #setExtraLocationControllerPackage} instead.
-     * @hide
      */
+    @RemovedFromApi
     @Deprecated
     @SystemApi
     @RequiresPermission(Manifest.permission.LOCATION_HARDWARE)
@@ -628,11 +593,9 @@ public class LocationManager {
 
     /**
      * Set whether the extra location controller package is currently enabled on the device.
-     *
-     * @removed
      * @deprecated Use {@link #setExtraLocationControllerPackageEnabled} instead.
-     * @hide
      */
+    @RemovedFromApi
     @SystemApi
     @Deprecated
     @RequiresPermission(Manifest.permission.LOCATION_HARDWARE)
@@ -659,8 +622,6 @@ public class LocationManager {
      *
      * @param userHandle the user to query
      * @return true if location is enabled and false if location is disabled.
-     *
-     * @hide
      */
     @SystemApi
     public boolean isLocationEnabledForUser(@NonNull UserHandle userHandle) {
@@ -687,8 +648,6 @@ public class LocationManager {
      *
      * @param enabled true to enable location and false to disable location.
      * @param userHandle the user to set
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(WRITE_SECURE_SETTINGS)
@@ -706,8 +665,6 @@ public class LocationManager {
      * GNSS location. This only has meaning on automotive devices.
      *
      * @return true if ADAS location is enabled and false if ADAS location is disabled.
-     *
-     * @hide
      */
     @SystemApi
     public boolean isAdasGnssLocationEnabled() {
@@ -723,8 +680,6 @@ public class LocationManager {
      * given user. This only has meaning on automotive devices.
      *
      * @param enabled true to enable ADAS location and false to disable ADAS location.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(LOCATION_BYPASS)
@@ -768,7 +723,6 @@ public class LocationManager {
      * @return true if the provider exists and is enabled
      *
      * @throws IllegalArgumentException if provider is null
-     * @hide
      */
     @SystemApi
     public boolean isProviderEnabledForUser(
@@ -795,7 +749,6 @@ public class LocationManager {
      * @throws IllegalArgumentException if provider is null
      * @deprecated Do not manipulate providers individually, use
      * {@link #setLocationEnabledForUser(boolean, UserHandle)} instead.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -815,8 +768,6 @@ public class LocationManager {
      *
      * This method disables GNSS and should only be used for power management use cases such as
      * suspend-to-RAM or suspend-to-disk.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @RequiresFeature(PackageManager.FEATURE_AUTOMOTIVE)
@@ -833,8 +784,6 @@ public class LocationManager {
      * Return whether GNSS requests are suspended on the automotive device.
      *
      * @return true if GNSS requests are suspended and false if they aren't.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @RequiresFeature(PackageManager.FEATURE_AUTOMOTIVE)
@@ -855,9 +804,8 @@ public class LocationManager {
      * @return the last known location, or null if not available
      *
      * @throws SecurityException if no suitable location permission is present
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     @RequiresPermission(anyOf = {ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION})
     public Location getLastLocation() {
@@ -907,8 +855,6 @@ public class LocationManager {
      * @throws SecurityException if no suitable permission is present
      * @throws IllegalArgumentException if provider is null or doesn't exist
      * @throws IllegalArgumentException if lastLocationRequest is null
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION})
@@ -971,7 +917,6 @@ public class LocationManager {
      * @throws IllegalArgumentException if executor is null
      * @throws IllegalArgumentException if consumer is null
      * @throws SecurityException        if no suitable permission is present
-     * @hide
      * @deprecated Use
      * {@link #getCurrentLocation(String, LocationRequest, CancellationSignal, Executor, Consumer)}
      * instead.
@@ -1465,8 +1410,6 @@ public class LocationManager {
      *
      * @throws IllegalArgumentException if listener is null
      * @throws SecurityException if no suitable permission is present
-     *
-     * @hide
      * @deprecated Use
      * {@link #requestLocationUpdates(String, LocationRequest, Executor, LocationListener)} instead.
      */
@@ -1496,8 +1439,6 @@ public class LocationManager {
      * @throws IllegalArgumentException if executor is null
      * @throws IllegalArgumentException if listener is null
      * @throws SecurityException if no suitable permission is present
-     *
-     * @hide
      * @deprecated Use
      * {@link #requestLocationUpdates(String, LocationRequest, Executor, LocationListener)} instead.
      */
@@ -1528,8 +1469,6 @@ public class LocationManager {
      *
      * @throws IllegalArgumentException if pendingIntent is null
      * @throws SecurityException if no suitable permission is present
-     *
-     * @hide
      * @deprecated Use {@link #requestLocationUpdates(String, LocationRequest, PendingIntent)}
      * instead.
      */
@@ -1695,8 +1634,6 @@ public class LocationManager {
      *
      * @throws IllegalArgumentException if location is null
      * @throws SecurityException if permissions are not present
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @RequiresPermission(allOf = {LOCATION_HARDWARE, ACCESS_FINE_LOCATION})
@@ -1999,8 +1936,6 @@ public class LocationManager {
     /**
      * Returns true if the given package name matches a location provider package, and false
      * otherwise.
-     *
-     * @hide
      * @deprecated Prefer {@link #isProviderPackage(String, String, String)} instead.
      */
     @Deprecated
@@ -2020,10 +1955,8 @@ public class LocationManager {
      * @return true if the given arguments correspond to a provider
      *
      * @deprecated Use {@link #isProviderPackage(String, String, String)} instead.
-     *
-     * @hide
-     * @removed
      */
+    @RemovedFromApi
     @Deprecated
     @SystemApi
     @RequiresPermission(Manifest.permission.READ_DEVICE_CONFIG)
@@ -2041,7 +1974,6 @@ public class LocationManager {
      * @param packageName the package name to test if it is a provider
      * @param attributionTag an optional attribution tag within the given package
      * @return true if the given arguments correspond to a provider
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.READ_DEVICE_CONFIG)
@@ -2058,8 +1990,6 @@ public class LocationManager {
     /**
      * Returns a list of packages associated with the given provider,
      * and an empty list if no package is associated with the provider.
-     *
-     * @hide
      * @deprecated Prefer {@link #isProviderPackage(String, String, String)} instead.
      */
     @TestApi
@@ -2322,6 +2252,7 @@ public class LocationManager {
             @NonNull PendingIntent pendingIntent) {
         android.util.SeempLog.record(45);
         Preconditions.checkArgument(pendingIntent != null, "invalid null pending intent");
+
         if (Compatibility.isChangeEnabled(BLOCK_UNTARGETED_PENDING_INTENTS)) {
             Preconditions.checkArgument(pendingIntent.isTargetedToPackage(),
                     "pending intent must be targeted to a package");
@@ -2675,11 +2606,9 @@ public class LocationManager {
 
     /**
      * No-op method to keep backward-compatibility.
-     *
-     * @hide
      * @deprecated Use {@link #registerGnssMeasurementsCallback} instead.
-     * @removed
      */
+    @RemovedFromApi
     @Deprecated
     @SystemApi
     public boolean addGpsMeasurementListener(GpsMeasurementsEvent.Listener listener) {
@@ -2688,11 +2617,9 @@ public class LocationManager {
 
     /**
      * No-op method to keep backward-compatibility.
-     *
-     * @hide
      * @deprecated Use {@link #unregisterGnssMeasurementsCallback} instead.
-     * @removed
      */
+    @RemovedFromApi
     @Deprecated
     @SystemApi
     public void removeGpsMeasurementListener(GpsMeasurementsEvent.Listener listener) {}
@@ -2782,7 +2709,6 @@ public class LocationManager {
      * @throws IllegalArgumentException if executor is null
      * @throws IllegalArgumentException if callback is null
      * @throws SecurityException        if the ACCESS_FINE_LOCATION permission is not present
-     * @hide
      * @deprecated Use {@link #registerGnssMeasurementsCallback(GnssMeasurementRequest, Executor,
      * GnssMeasurementsEvent.Callback)} instead.
      */
@@ -2828,7 +2754,6 @@ public class LocationManager {
      *
      * @throws IllegalArgumentException if measurementCorrections is null
      * @throws SecurityException if the ACCESS_FINE_LOCATION permission is not present
-     * @hide
      */
     @SystemApi
     @RequiresPermission(ACCESS_FINE_LOCATION)
@@ -2888,11 +2813,9 @@ public class LocationManager {
 
     /**
      * No-op method to keep backward-compatibility.
-     *
-     * @hide
      * @deprecated Use {@link #registerGnssNavigationMessageCallback} instead.
-     * @removed
      */
+    @RemovedFromApi
     @Deprecated
     @SystemApi
     public boolean addGpsNavigationMessageListener(GpsNavigationMessageEvent.Listener listener) {
@@ -2901,11 +2824,9 @@ public class LocationManager {
 
     /**
      * No-op method to keep backward-compatibility.
-     *
-     * @hide
      * @deprecated Use {@link #unregisterGnssNavigationMessageCallback} instead.
-     * @removed
      */
+    @RemovedFromApi
     @Deprecated
     @SystemApi
     public void removeGpsNavigationMessageListener(GpsNavigationMessageEvent.Listener listener) {}
@@ -2997,7 +2918,6 @@ public class LocationManager {
      *
      * @deprecated Do not use - this API was intended for testing only, and may not return any
      * results in the future.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_DEPRECATE_PROVIDER_REQUEST_APIS)
     @Deprecated
@@ -3018,7 +2938,6 @@ public class LocationManager {
      *
      * @deprecated Do not use - this API was intended for testing only, and may not return any
      * results in the future.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_DEPRECATE_PROVIDER_REQUEST_APIS)
     @Deprecated
@@ -3038,7 +2957,6 @@ public class LocationManager {
      *
      * @return Maximum number of location objects that can be returned
      * @deprecated Do not use
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -3067,7 +2985,6 @@ public class LocationManager {
      *
      * @return True always
      * @deprecated Use {@link LocationRequest.Builder#setMaxUpdateDelayMillis(long)} instead.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -3096,8 +3013,6 @@ public class LocationManager {
      * Flush the batched GNSS locations. All GNSS locations currently ready in the batch are
      * returned via the callback sent in startGnssBatch(), and the buffer containing the batched
      * locations is cleared.
-     *
-     * @hide
      * @deprecated Use {@link #requestFlush(String, LocationListener, int)} or
      *             {@link #requestFlush(String, PendingIntent, int)} instead.
      */
@@ -3120,7 +3035,6 @@ public class LocationManager {
      *
      * @return True always
      * @deprecated Use {@link LocationRequest.Builder#setMaxUpdateDelayMillis(long)} instead.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -3761,16 +3675,12 @@ public class LocationManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static void invalidateLocalLocationEnabledCaches() {
         PropertyInvalidatedCache.invalidateCache(CACHE_KEY_LOCATION_ENABLED_PROPERTY);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static void disableLocalLocationEnabledCaches() {
         sLocationEnabledCache = null;
     }

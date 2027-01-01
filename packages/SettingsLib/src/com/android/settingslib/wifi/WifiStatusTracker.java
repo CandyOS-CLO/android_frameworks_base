@@ -277,13 +277,11 @@ public class WifiStatusTracker {
             } else {
                 ssid = getValidSsid(mWifiInfo);
             }
-            updateRssi(mWifiInfo.getRssi());
-            maybeRequestNetworkScore();
-            wifiStandard = mWifiInfo.getWifiStandard();
             isCarrierMerged = mWifiInfo.isCarrierMerged();
             subId = mWifiInfo.getSubscriptionId();
             updateRssi(mWifiInfo.getRssi());
             maybeRequestNetworkScore();
+            wifiStandard = mWifiInfo.getWifiStandard();
         }
     }
 

@@ -24,6 +24,8 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.statusbar.pipeline.shared.ui.composable.ActivityIndicators
@@ -35,6 +37,7 @@ import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.SystemStatu
 fun WifiIcon(viewModel: SystemStatusIconViewModel.Wifi, modifier: Modifier = Modifier) {
     val icon = viewModel.icon ?: return
     val standardIcon = viewModel.wifiStandardIcon
+    val iconHeight = dimensionResource(viewModel.iconSpecs.heightRes)
     Box(modifier = modifier) {
         if (viewModel.isActivityContainerVisible) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -45,10 +48,10 @@ fun WifiIcon(viewModel: SystemStatusIconViewModel.Wifi, modifier: Modifier = Mod
                         color = LocalContentColor.current,
                     )
                 }
-                WifiSignalWithStandard(icon = icon, standardIcon = standardIcon)
+                WifiSignalWithStandard(icon = icon, standardIcon = standardIcon, iconHeight = iconHeight)
             }
         } else {
-            WifiSignalWithStandard(icon = icon, standardIcon = standardIcon)
+            WifiSignalWithStandard(icon = icon, standardIcon = standardIcon, iconHeight = iconHeight)
         }
     }
 }
@@ -57,13 +60,15 @@ fun WifiIcon(viewModel: SystemStatusIconViewModel.Wifi, modifier: Modifier = Mod
 private fun WifiSignalWithStandard(
     icon: Icon,
     standardIcon: Icon?,
+    iconHeight: Dp,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
-        StatusBarIcon(icon = icon)
+        StatusBarIcon(icon = icon, iconHeightDp = iconHeight)
         standardIcon?.let {
             StatusBarIcon(
                 icon = it,
+                iconHeightDp = iconHeight,
                 modifier = Modifier.offset(y = 1.5.dp),
             )
         }

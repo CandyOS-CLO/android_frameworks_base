@@ -16,6 +16,7 @@
 
 package android.provider;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SdkConstant;
 import android.annotation.SdkConstant.SdkConstantType;
@@ -199,8 +200,8 @@ public final class CalendarContract {
      * @see Instances#ENTERPRISE_CONTENT_BY_DAY_URI
      * @see Instances#ENTERPRISE_CONTENT_SEARCH_URI
      * @see Instances#ENTERPRISE_CONTENT_SEARCH_BY_DAY_URI
-     * @hide
      */
+    @Hide
     public static final Uri ENTERPRISE_CONTENT_URI = Uri.parse(
             "content://" + AUTHORITY + "/enterprise");
 
@@ -826,8 +827,6 @@ public final class CalendarContract {
          * caller must include {@link #CALLER_IS_SYNCADAPTER},
          * {@link #ACCOUNT_NAME}, and {@link #ACCOUNT_TYPE} in the Uri's query
          * parameters. TODO move to provider
-         *
-         * @hide
          */
         @TestApi
         public static final String[] SYNC_WRITABLE_COLUMNS = new String[] {
@@ -1827,9 +1826,8 @@ public final class CalendarContract {
          * These are columns that should only ever be updated by the provider,
          * either because they are views mapped to another table or because they
          * are used for provider only functionality. TODO move to provider
-         *
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public static String[] PROVIDER_WRITABLE_COLUMNS = new String[] {
                 ACCOUNT_NAME,
@@ -1862,8 +1860,6 @@ public final class CalendarContract {
          * These fields are only writable by a sync adapter. To modify them the
          * caller must include CALLER_IS_SYNCADAPTER, _SYNC_ACCOUNT, and
          * _SYNC_ACCOUNT_TYPE in the query parameters. TODO move to provider.
-         *
-         * @hide
          */
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         @TestApi
@@ -2173,9 +2169,8 @@ public final class CalendarContract {
      * A few Calendar globals are needed in the CalendarProvider for expanding
      * the Instances table and these are all stored in the first (and only) row
      * of the CalendarMetaData table.
-     *
-     * @hide
      */
+    @Hide
     protected interface CalendarMetaDataColumns {
         /**
          * The local timezone that was used for precomputing the fields
@@ -2210,9 +2205,7 @@ public final class CalendarContract {
         public static final String MAX_EVENTDAYS = "maxEventDays";
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final class CalendarMetaData implements CalendarMetaDataColumns, BaseColumns {
 
         /**
@@ -2456,9 +2449,7 @@ public final class CalendarContract {
     public static final class CalendarAlerts implements BaseColumns,
             CalendarAlertsColumns, EventsColumns, CalendarColumns {
 
-        /**
-         * @hide
-         */
+        @Hide
         public static final String TABLE_NAME = "CalendarAlerts";
         /**
          * The Uri for querying calendar alert information
@@ -2498,9 +2489,8 @@ public final class CalendarContract {
         /**
          * Helper for inserting an alarm time associated with an event TODO move
          * to Provider
-         *
-         * @hide
          */
+        @Hide
         public static final Uri insert(ContentResolver cr, long eventId,
                 long begin, long end, long alarmTime, int minutes) {
 // QTI_BEGIN: 2018-04-09: Core: SEEMP: framework instrumentation and AppProtect features
@@ -2530,8 +2520,8 @@ public final class CalendarContract {
          * @param millis the time in UTC milliseconds
          * @return the next alarm time greater than or equal to "millis", or -1
          *         if no such alarm exists.
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public static final long findNextAlarmTime(ContentResolver cr, long millis) {
 // QTI_BEGIN: 2018-04-09: Core: SEEMP: framework instrumentation and AppProtect features
@@ -2567,8 +2557,8 @@ public final class CalendarContract {
          * @param cr the ContentResolver
          * @param context the Context
          * @param manager the AlarmManager
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public static final void rescheduleMissedAlarms(ContentResolver cr,
                 Context context, AlarmManager manager) {
@@ -2624,8 +2614,8 @@ public final class CalendarContract {
          * @param manager The AlarmManager to use or null
          * @param alarmTime The time to fire the intent in UTC millis since
          *            epoch
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public static void scheduleAlarm(Context context, AlarmManager manager, long alarmTime) {
             if (DEBUG) {
@@ -2664,8 +2654,8 @@ public final class CalendarContract {
          * @param alarmTime the alarm time of the event in UTC millis
          * @return true if there is already an alarm for the given event with
          *         the same start time and alarm time.
-         * @hide
          */
+        @Hide
         public static final boolean alarmExists(ContentResolver cr, long eventId,
                 long begin, long alarmTime) {
 // QTI_BEGIN: 2018-04-09: Core: SEEMP: framework instrumentation and AppProtect features
@@ -2745,9 +2735,8 @@ public final class CalendarContract {
      * have been removed from the {@link Calendars} or {@link Events} tables.
      */
     public static final class Colors implements ColorsColumns {
-        /**
-         * @hide
-         */
+
+        @Hide
         public static final String TABLE_NAME = "Colors";
         /**
          * The Uri for querying color information
@@ -2831,9 +2820,8 @@ public final class CalendarContract {
 
     /**
      * Columns from the EventsRawTimes table
-     *
-     * @hide
      */
+    @Hide
     protected interface EventsRawTimesColumns {
         /**
          * The corresponding event id. Column name.
@@ -2868,9 +2856,7 @@ public final class CalendarContract {
         public static final String LAST_DATE_2445 = "lastDate2445";
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final class EventsRawTimes implements BaseColumns, EventsRawTimesColumns {
 
         /**

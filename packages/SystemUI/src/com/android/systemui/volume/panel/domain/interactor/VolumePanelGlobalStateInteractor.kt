@@ -22,6 +22,7 @@ import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.volume.panel.data.repository.VolumePanelGlobalStateRepository
 import com.android.systemui.volume.panel.shared.model.VolumePanelGlobalState
+import com.android.systemui.volume.panel.shared.model.VolumePanelGlobalStateChangedSource
 import javax.inject.Inject
 import kotlin.coroutines.resume
 import kotlinx.coroutines.CoroutineScope
@@ -57,17 +58,17 @@ constructor(
         deviceEntryInteractor.isDeviceEntered
             .onEach { isDeviceEntered ->
                 if (!isDeviceEntered) {
-                    setVisible(false)
+                    setVisible(false, VolumePanelGlobalStateChangedSource.DEVICE_LOCKED)
                 }
             }
             .launchIn(coroutineScope)
     }
 
-    fun setVisible(isVisible: Boolean) {
+    fun setVisible(isVisible: Boolean, source: VolumePanelGlobalStateChangedSource) {
         if (isVisible && !deviceEntryInteractor.isDeviceEntered.value) {
             return
         }
-        repository.updateVolumePanelState { it.copy(isVisible = isVisible) }
+        repository.updateVolumePanelState(source) { it.copy(isVisible = isVisible) }
     }
 
     private suspend fun awaitKeyguard() {

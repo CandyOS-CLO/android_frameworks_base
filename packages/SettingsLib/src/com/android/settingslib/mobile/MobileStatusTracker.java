@@ -38,7 +38,6 @@ import com.android.settingslib.Utils;
  */
 public class MobileStatusTracker {
     private static final String TAG = "MobileStatusTracker";
-
     private final TelephonyManager mPhone;
     private final SubscriptionInfo mSubscriptionInfo;
     private final Callback mCallback;

@@ -202,4 +202,11 @@ public final class DynamicEffect extends VibrationEffect implements Parcelable {
     public VibrationEffect applyEffectStrength(int effectStrength) {
         return null;
     }
+
+    /** RichTap effects have no event representation. */
+    @Override
+    public @NonNull java.util.List<Event> getEvents() {
+        throw new UnsupportedOperationException(
+                "RichTap effects cannot be represented as a list of events");
+    }
 }

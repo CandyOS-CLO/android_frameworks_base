@@ -16,6 +16,7 @@
 
 package android.content.res;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -50,9 +51,8 @@ import java.util.Objects;
 /**
  * CompatibilityInfo class keeps the information about the screen compatibility mode that the
  * application is running under.
- *
- * @hide
  */
+@Hide
 @RavenwoodKeepWholeClass
 public class CompatibilityInfo implements Parcelable {
     /** default compatibility info object for compatible applications */
@@ -266,7 +266,6 @@ public class CompatibilityInfo implements Parcelable {
 // QTI_END: 2018-02-20: Core: Performance: Activity Trigger frameworks support
             applicationDensityScale = 1.0f;
             applicationDensityInvertedScale = 1.0f;
-
         } else {
             /*
              * Has the application said that its UI is expandable?  Based on the
@@ -448,8 +447,8 @@ public class CompatibilityInfo implements Parcelable {
 
     /**
      * A helper object to translate the screen and window coordinates back and forth.
-     * @hide
      */
+    @Hide
     public class Translator {
         @UnsupportedAppUsage
         final public float applicationScale;

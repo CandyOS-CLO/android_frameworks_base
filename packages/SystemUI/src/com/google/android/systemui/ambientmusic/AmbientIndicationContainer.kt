@@ -46,6 +46,7 @@ import com.android.systemui.Dependency
 import com.android.systemui.doze.DozeReceiver
 import com.android.systemui.graphics.ImageLoader
 import com.android.systemui.media.NotificationMediaManager
+import com.android.systemui.media.remedia.data.model.MediaDataUtils
 import com.android.systemui.monet.ColorScheme
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.plugins.BcSmartspaceDataPlugin
@@ -319,7 +320,7 @@ open class AmbientIndicationContainer(context: Context, attrs: AttributeSet) :
     override fun onPrimaryMetadataOrStateChanged(metadata: MediaMetadata?, state: Int) {
         if (mMediaPlaybackState != state) {
             mMediaPlaybackState = state
-            if (NotificationMediaManager.isPlayingState(state)) {
+            if (MediaDataUtils.isPlayingState(state)) {
                 setAmbientMusic(null, null, null, 0, false, null, null)
             }
         }

@@ -23,10 +23,9 @@
 package android.telephony;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
-
-import com.android.internal.telephony.flags.Flags;
 
 /**
  * Describes the cause of a disconnected call. Those disconnect causes can be converted into a more
@@ -112,10 +111,11 @@ public final class DisconnectCause {
     public static final int CDMA_ACCESS_BLOCKED            = 35;
     /** Unknown error or not specified */
     public static final int ERROR_UNSPECIFIED              = 36;
+
     /**
      * Only emergency numbers are allowed, but we tried to dial a non-emergency number.
-     * @hide
      */
+    @Hide
     // TODO: This should be the same as NOT_EMERGENCY
     public static final int EMERGENCY_ONLY                 = 37;
     /**
@@ -130,6 +130,7 @@ public final class DisconnectCause {
      * We tried to call a voicemail: URI but the device has no voicemail number configured.
      */
     public static final int VOICEMAIL_NUMBER_MISSING       = 40;
+
     /**
      * This status indicates that InCallScreen should display the
      * CDMA-specific "call lost" dialog.  (If an outgoing call fails,
@@ -140,10 +141,10 @@ public final class DisconnectCause {
      * needs to be triggered by a *disconnect* event, rather than when
      * the InCallScreen first comes to the foreground.  For now we use
      * the needToShowCallLostDialog field for this (see below.)
-     *
-     * @hide
      */
+    @Hide
     public static final int CDMA_CALL_LOST                 = 41;
+
     /**
      * This status indicates that the call was placed successfully,
      * but additionally, the InCallScreen needs to display the
@@ -160,9 +161,8 @@ public final class DisconnectCause {
      * TODO: Rethink where the best place to put this is. It is not a notification
      * of a failure of the connection -- it is an additional message that accompanies
      * a successful connection giving the user important information about what happened.
-     *
-     * @hide
      */
+    @Hide
     public static final int EXITED_ECM                     = 42;
 
     /**
@@ -374,8 +374,14 @@ public final class DisconnectCause {
      */
     public static final int SATELLITE_ENABLED = 82;
 
+    /**
+     * The call was missed or rejected because it was marked as unwanted.
+     */
+    @FlaggedApi(com.android.internal.telephony.flags.Flags.FLAG_UNWANTED_CALL_INDICATION)
+    public static final int UNWANTED = 83;
+
     /** @hide */
-    public static final int BEARER_CAPABILITY_UNAVAILABLE = 83;
+    public static final int BEARER_CAPABILITY_UNAVAILABLE = 131;
     /** @hide */
     public static final int SERVICE_OPTION_NOT_AVAILABLE = 84;
     /** @hide */
@@ -511,8 +517,8 @@ public final class DisconnectCause {
 
     /**
      * Returns descriptive string for the specified disconnect cause.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static @NonNull String toString(int cause) {
         switch (cause) {
@@ -772,6 +778,8 @@ public final class DisconnectCause {
                 return "SECURE_MODE";
             case SATELLITE_ENABLED:
                 return "SATELLITE_ENABLED";
+            case UNWANTED:
+                return "UNWANTED";
             case NARROWBAND_TERRESTRIAL_NETWORK:
                 return "NARROWBAND_TERRESTRIAL_NETWORK";
             default:

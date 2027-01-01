@@ -53,7 +53,6 @@ import static android.content.pm.PackageManager.INSTALL_FAILED_INSUFFICIENT_STOR
 import static android.content.pm.PackageManager.INSTALL_FAILED_INTERNAL_ERROR;
 import static android.content.pm.PackageManager.INSTALL_FAILED_INVALID_APK;
 import static android.content.pm.PackageManager.INSTALL_FAILED_MEDIA_UNAVAILABLE;
-import static android.content.pm.PackageManager.INSTALL_FAILED_MISSING_SHARED_LIBRARY;
 import static android.content.pm.PackageManager.INSTALL_FAILED_MISSING_SPLIT;
 import static android.content.pm.PackageManager.INSTALL_FAILED_PRE_APPROVAL_NOT_AVAILABLE;
 import static android.content.pm.PackageManager.INSTALL_FAILED_SESSION_INVALID;
@@ -88,7 +87,7 @@ import static com.android.server.pm.PackageManagerShellCommandDataLoader.Metadat
 
 import android.Manifest;
 import android.annotation.AnyThread;
-import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -139,6 +138,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.PackageManager.PackageInfoFlags;
 import android.content.pm.PackageManagerInternal;
 import android.content.pm.SharedLibraryInfo;
+import android.content.pm.SignedPackage;
 import android.content.pm.SigningDetails;
 import android.content.pm.SigningInfo;
 import android.content.pm.parsing.ApkLite;
@@ -167,7 +167,6 @@ import android.os.FileUtils;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
-import android.os.OutcomeReceiver;
 import android.os.ParcelFileDescriptor;
 import android.os.ParcelableException;
 import android.os.PersistableBundle;
@@ -266,6 +265,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
@@ -306,6 +306,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     private static final String ATTR_INSTALLER_ATTRIBUTION_TAG = "installerAttributionTag";
     private static final String ATTR_INSTALLER_UID = "installerUid";
     private static final String ATTR_ORIGINAL_INSTALLER_UID = "originalInstallerUid";
+    private static final String ATTR_ORIGINAL_INSTALLER_PACKAGE_NAME =
+            "originalInstallerPackageName";
     private static final String ATTR_INITIATING_PACKAGE_NAME =
             "installInitiatingPackageName";
     private static final String ATTR_ORIGINATING_PACKAGE_NAME =
@@ -372,14 +374,14 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     private static final int INCREMENTAL_STORAGE_UNHEALTHY_MONITORING_MS = 60000;
 
     /**
-     * If an app being installed targets {@link Build.VERSION_CODES#UPSIDE_DOWN_CAKE API 34} and
+     * If an app being installed targets {@link Build.VERSION_CODES#VANILLA_ICE_CREAM API 35} and
      * above, the app can be installed without user action.
      * See {@link PackageInstaller.SessionParams#setRequireUserAction} for other conditions required
      * to be satisfied for a silent install.
      */
     @ChangeId
-    @EnabledSince(targetSdkVersion = VERSION_CODES.UPSIDE_DOWN_CAKE)
-    private static final long SILENT_INSTALL_ALLOWED = 420996962L;
+    @EnabledSince(targetSdkVersion = VERSION_CODES.VANILLA_ICE_CREAM)
+    private static final long SILENT_INSTALL_ALLOWED = 438044300L;
 
     /**
      * The system supports pre-approval and update ownership features from
@@ -477,7 +479,6 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     private boolean mIsPerfLockAcquired = false;
     private final int MAX_INSTALL_DURATION = 20000;
 
-    private final InstallDependencyHelper mInstallDependencyHelper;
 
     final int sessionId;
     final int userId;
@@ -513,7 +514,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
 
     private final AtomicInteger mActiveCount = new AtomicInteger();
 
-    private final Object mLock = new Object();
+    private final ReentrantLock mLock = new ReentrantLock();
 
     /**
      * Used to detect and reject concurrent access to this session object to ensure mutation
@@ -584,6 +585,10 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     @GuardedBy("mLock")
     private boolean mPermissionsManuallyAccepted = false;
 
+    /** Session allowed to install from unknown sources temporarily. */
+    @GuardedBy("mLock")
+    private boolean mAllowedForUnknownSources = false;
+
     @GuardedBy("mLock")
     private int mFinalStatus;
     @GuardedBy("mLock")
@@ -627,8 +632,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     @GuardedBy("mMetrics")
     @NonNull private final SessionMetrics mMetrics;
 
-    private AtomicBoolean mDependencyInstallerEnabled = new AtomicBoolean();
-    private AtomicInteger mMissingSharedLibraryCount = new AtomicInteger();
+    private volatile boolean mIsRegisteredAppStoreCandidate;
 
     static class FileEntry {
         private final int mIndex;
@@ -719,13 +723,16 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
             if (!params.isMultiPackage) {
                 return Collections.EMPTY_LIST;
             }
-            synchronized (mLock) {
+            mLock.lock();
+            try {
                 int size = mChildSessions.size();
                 List<StagingManager.StagedSession> childSessions = new ArrayList<>(size);
                 for (int i = 0; i < size; ++i) {
                     childSessions.add(mChildSessions.valueAt(i).mStagedSession);
                 }
                 return childSessions;
+            } finally {
+                mLock.unlock();
             }
         }
 
@@ -869,9 +876,12 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
             } else if (isSessionApplied()) {
                 errorMsg = TextUtils.formatSimple("The session %d has applied", sessionId);
             } else if (isSessionFailed()) {
-                synchronized (PackageInstallerSession.this.mLock) {
+                PackageInstallerSession.this.mLock.lock();
+                try {
                     errorMsg = TextUtils.formatSimple("The session %d has failed with error: %s",
                             sessionId, PackageInstallerSession.this.mSessionErrorMessage);
+                } finally {
+                    PackageInstallerSession.this.mLock.unlock();
                 }
             }
             if (errorMsg != null) {
@@ -1133,7 +1143,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     private int computeUserActionRequirement() {
         final String packageName;
         final boolean hasDeviceAdminReceiver;
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             if (mPermissionsManuallyAccepted) {
                 return USER_ACTION_NOT_NEEDED;
             }
@@ -1146,6 +1157,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
                 packageName = null;
             }
             hasDeviceAdminReceiver = mHasDeviceAdminReceiver;
+        } finally {
+            mLock.unlock();
         }
 
         // For the below cases, force user action prompt
@@ -1176,12 +1189,11 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
         final boolean isInstallDpcPackagesPermissionGranted = (snapshot.checkUidPermission(
                 android.Manifest.permission.INSTALL_DPC_PACKAGES, mInstallerUid)
                 == PackageManager.PERMISSION_GRANTED);
-        boolean isInstallDependencyPackagesPermissionGranted = false;
-        if (!Flags.sdkDependencyInstallerDeprecation()) {
-            isInstallDependencyPackagesPermissionGranted = (snapshot.checkUidPermission(
-                    android.Manifest.permission.INSTALL_DEPENDENCY_SHARED_LIBRARIES, mInstallerUid)
-                    == PackageManager.PERMISSION_GRANTED);
-        }
+        final boolean isInstallAsRegisteredAppStorePermissionGranted =
+                android.permission.flags.Flags.registeredAppStore()
+                && (snapshot.checkUidPermission(
+                        android.Manifest.permission.INSTALL_PACKAGES_AS_REGISTERED_APP_STORE,
+                        mInstallerUid) == PackageManager.PERMISSION_GRANTED);
         // Also query the package uid for archived packages, so that the user confirmation
         // dialog can be displayed for updating archived apps.
         final int targetPackageUid = snapshot.getPackageUid(packageName,
@@ -1204,17 +1216,19 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
         final boolean isEmergencyInstall =
                 isEmergencyInstallerEnabled(packageName, snapshot, userId, mInstallerUid);
         boolean isSdkOrStaticLibraryInstall = false;
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             if (mPackageLite != null) {
                 isSdkOrStaticLibraryInstall =
                         mPackageLite.isIsSdkLibrary() || mPackageLite.isIsStaticLibrary();
             }
+        } finally {
+            mLock.unlock();
         }
         final boolean isPermissionGranted = isInstallPermissionGranted
                 || (isUpdatePermissionGranted && isUpdate)
                 || (isSelfUpdatePermissionGranted && isSelfUpdate)
-                || (isInstallDpcPackagesPermissionGranted && hasDeviceAdminReceiver)
-                || (isInstallDependencyPackagesPermissionGranted && isSdkOrStaticLibraryInstall);
+                || (isInstallDpcPackagesPermissionGranted && hasDeviceAdminReceiver);
         final boolean isInstallerRoot = (mInstallerUid == Process.ROOT_UID);
         final boolean isInstallerSystem = (mInstallerUid == Process.SYSTEM_UID);
         final boolean isInstallerShell = (mInstallerUid == Process.SHELL_UID);
@@ -1223,6 +1237,13 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
         final boolean isUpdateOwnershipEnforcementEnabled =
                 mPm.isUpdateOwnershipEnforcementAvailable()
                         && existingUpdateOwnerPackageName != null;
+        // If update ownership enforcement is enabled, we need to check if the installer is the
+        // update owner. Otherwise, we can just check if the installer is the installer of record.
+        // If the current installer is neither the update owner nor the installer of record, we may
+        // need to prompt the user for confirmation because this is either a new app install or a
+        // switch of the installer of record on an update.
+        final boolean isUpdateWithSameOwnerOrInstaller =
+                isUpdateOwnershipEnforcementEnabled ? isUpdateOwner : isInstallerOfRecord;
         // For an installation that un-archives an app, if the installer doesn't have the
         // INSTALL_PACKAGES permission, the user should have already been prompted to confirm the
         // un-archive request. There's no need for another confirmation during the installation.
@@ -1252,16 +1273,60 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
             return userActionNotTypicallyNeededResponse;
         }
 
-        if (snapshot.isInstallDisabledForPackage(getInstallerPackageName(), mInstallerUid,
-                userId)) {
-            // show the installer to account for device policy or unknown sources use cases
+        if (snapshot.isInstallDisabledByUserRestriction(userId, mInstallerUid)) {
+            // inform the installer to account for device policy use cases
             return USER_ACTION_REQUIRED;
+        }
+
+        boolean isAllowedForUnknownSources = false;
+        mLock.lock();
+        try {
+            isAllowedForUnknownSources = mAllowedForUnknownSources;
+        } finally {
+            mLock.unlock();
+        }
+        if (!isAllowedForUnknownSources && snapshot.isInstallDisabledByExternalSourcesPolicy(
+                getInstallerPackageName(), mInstallerUid)) {
+            // inform the installer to account for the external sources policy.
+            return USER_ACTION_REQUIRED;
+        }
+
+
+        final PackageStateInternal existingPackageState =
+                packageName != null ? snapshot.getPackageStateInternal(packageName) : null;
+        final InstallSource existingInstallSource =
+                existingPackageState != null ? existingPackageState.getInstallSource() : null;
+        final SignedPackage existingRegisteredAppStore =
+                existingInstallSource != null ? existingInstallSource.mRegisteredAppStore : null;
+        // A reinstalled registered app store can seamlessly update a package it originally
+        // installed if there is no previous installer on record (i.e. no interim updates were
+        // performed by other installers).
+        final boolean isReclaimedByRegisteredAppStore =
+                android.permission.flags.Flags.registeredAppStore()
+                        && isInstallAsRegisteredAppStorePermissionGranted
+                        && existingRegisteredAppStore != null
+                        && TextUtils.isEmpty(existingInstallerPackageName)
+                        && mPm.isSameRegisteredAppStore(
+                                existingRegisteredAppStore, getInstallerPackageName(),
+                                getInstallerUid());
+        synchronized (mMetrics) {
+            mMetrics.onReclaimedByRegisteredAppStore(isReclaimedByRegisteredAppStore);
+        }
+
+        // If the installer is a registered app store, it can silently install the package if it is
+        // a new installation or it is an update that doesn't involve a switch of the installer of
+        // record or update owner, or if it is the same registered app store updating a package it
+        // originally installed after reinstallation.
+        if (!forceUserActionPrompt
+                && isInstallAsRegisteredAppStorePermissionGranted
+                && (!isUpdate || isUpdateWithSameOwnerOrInstaller
+                        || isReclaimedByRegisteredAppStore)) {
+            return USER_ACTION_NOT_NEEDED;
         }
 
         if (params.requireUserAction == SessionParams.USER_ACTION_NOT_REQUIRED
                 && isUpdateWithoutUserActionPermissionGranted
-                && ((isUpdateOwnershipEnforcementEnabled ? isUpdateOwner
-                : isInstallerOfRecord) || isSelfUpdate)) {
+                && (isUpdateWithSameOwnerOrInstaller || isSelfUpdate)) {
             return USER_ACTION_PENDING_APK_PARSING;
         }
 
@@ -1269,8 +1334,11 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     }
 
     private void updateUserActionRequirement(int requirement) {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             mUserActionRequirement = requirement;
+        } finally {
+            mLock.unlock();
         }
     }
 
@@ -1282,16 +1350,16 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
             int sessionId, int userId, int installerUid,
             @NonNull InstallSource installSource,
             SessionParams params, long createdMillis, long committedMillis,
-            File stageDir, String stageCid, InstallationFile[] files,
-            ArrayMap<String, PerFileChecksum> checksums,
+            @Nullable File stageDir, @Nullable String stageCid, @Nullable InstallationFile[] files,
+            @Nullable ArrayMap<String, PerFileChecksum> checksums,
             boolean prepared, boolean committed, boolean destroyed, boolean sealed,
             @Nullable int[] childSessionIds, int parentSessionId, boolean isReady,
             boolean isFailed, boolean isApplied, int sessionErrorCode,
-            String sessionErrorMessage, DomainSet preVerifiedDomains,
+            @Nullable String sessionErrorMessage, DomainSet preVerifiedDomains,
             @NonNull DeveloperVerifierController developerVerifierController,
             @PackageInstaller.DeveloperVerificationPolicy int initialVerificationPolicy,
             @PackageInstaller.DeveloperVerificationPolicy int currentVerificationPolicy,
-            InstallDependencyHelper installDependencyHelper, boolean restoredOnReboot) {
+            boolean restoredOnReboot) {
         mCallback = callback;
         mContext = context;
         mPm = pm;
@@ -1303,7 +1371,6 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
         mDeveloperVerifierController = developerVerifierController;
         mInitialVerificationPolicy = initialVerificationPolicy;
         mCurrentVerificationPolicy = new AtomicInteger(currentVerificationPolicy);
-        mInstallDependencyHelper = installDependencyHelper;
 
         this.sessionId = sessionId;
         this.userId = userId;
@@ -1357,6 +1424,14 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
                 sessionErrorMessage != null ? sessionErrorMessage : "";
         mStagedSession = params.isStaged ? new StagedSession() : null;
         mPreVerifiedDomains = preVerifiedDomains;
+        // For staged sessions restored on reboot, any required user action
+        // was already completed prior to the commit and reboot. Thus, set mUserActionRequired
+        // to false by default to avoid unexpected null dereference or WTFs during
+        // boot verification. For non-staged sessions restored on reboot, mUserActionRequired
+        // will be resolved when the session is committed later.
+        if (restoredOnReboot && params.isStaged) {
+            mUserActionRequired = false;
+        }
 
         if (isDataLoaderInstallation()) {
             if (isApexSession()) {
@@ -1409,6 +1484,10 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
         // Check if REQUEST_INSTALL_PACKAGES permission has been requested in manifest.
         boolean installerHasRequestInstallPackagesPermission = isInstallerRequestingPermission(
                 snapshot, Manifest.permission.REQUEST_INSTALL_PACKAGES);
+        boolean installerHasInstallPackagesAsRegisteredAppStorePermission =
+                snapshot.checkUidPermission(
+                        Manifest.permission.INSTALL_PACKAGES_AS_REGISTERED_APP_STORE,
+                        mInstallerUid) == PackageManager.PERMISSION_GRANTED;
         // Populate installer permissions fields.
         synchronized (mMetrics) {
             mMetrics.onInstallerHasInstallPackagesPermission(installerHasInstallPackagesPermission);
@@ -1420,6 +1499,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
                     installerHasUpdatePackagesWithoutUserActionPermission);
             mMetrics.onInstallerHasRequestInstallPackagesPermission(
                     installerHasRequestInstallPackagesPermission);
+            mMetrics.onInstallerHasInstallPackagesAsRegisteredAppStorePermission(
+                    installerHasInstallPackagesAsRegisteredAppStorePermission);
         }
 
         // Proactively bind to the verification service if it's not already bound, for newly
@@ -1447,7 +1528,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
             progress = mProgress;
             clientProgress = mClientProgress;
         }
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             return new PackageInstallerHistoricalSession(sessionId, userId,
                     mInstallSource.mOriginalInstallerUid, mOriginalInstallerPackageName,
                     mInstallSource, mInstallerUid,
@@ -1460,6 +1542,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
                     mSessionReady, mSessionErrorCode, mSessionErrorMessage,
                     mPreapprovalDetails, mPreVerifiedDomains, mPackageName,
                     mInitialVerificationPolicy, mCurrentVerificationPolicy.get());
+        } finally {
+            mLock.unlock();
         }
     }
 
@@ -1507,7 +1591,17 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
      * @see #shouldScrubData(int)
      */
     public SessionInfo generateInfoForCaller(boolean includeIcon, int callingUid) {
-        return generateInfoInternal(includeIcon, shouldScrubData(callingUid));
+        boolean shouldPopulateInstallSourceInfo = false;
+        if (Flags.getInstallSourceInfoForSession()) {
+            if (hasSystemInstallerPermissions(mPm.snapshotComputer(), callingUid)
+                    || mPm.snapshotComputer().checkUidPermission(
+                            Manifest.permission.DEVELOPER_VERIFICATION_AGENT, callingUid)
+                        == PackageManager.PERMISSION_GRANTED) {
+                shouldPopulateInstallSourceInfo = true;
+            }
+        }
+        return generateInfoInternal(
+            includeIcon, shouldScrubData(callingUid), shouldPopulateInstallSourceInfo);
     }
 
     /**
@@ -1517,16 +1611,19 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
      * @see #generateInfoForCaller(boolean, int)
      */
     public SessionInfo generateInfoScrubbed(boolean includeIcon) {
-        return generateInfoInternal(includeIcon, true /*scrubData*/);
+        return generateInfoInternal(
+            includeIcon, true /*scrubData*/, false /*shouldPopulateInstallSourceInfo*/);
     }
 
-    private SessionInfo generateInfoInternal(boolean includeIcon, boolean scrubData) {
+    private SessionInfo generateInfoInternal(
+            boolean includeIcon, boolean scrubData, boolean shouldPopulateInstallSourceInfo) {
         final SessionInfo info = new SessionInfo();
         final float progress;
         synchronized (mProgressLock) {
             progress = mProgress;
         }
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             info.sessionId = sessionId;
             info.userId = userId;
             info.installerPackageName = mInstallSource.mInstallerPackageName;
@@ -1597,6 +1694,26 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
             info.applicationEnabledSettingPersistent = params.applicationEnabledSettingPersistent;
             info.pendingUserActionReason = userActionRequirementToReason(mUserActionRequirement);
             info.isAutoInstallingDependenciesEnabled = params.isAutoInstallDependenciesEnabled;
+            if (shouldPopulateInstallSourceInfo) {
+                SigningInfo initiatingPackageSigningInfo = null;
+                final PackageSignatures signatures = mInstallSource.mInitiatingPackageSignatures;
+                if (mInstallSource.mInitiatingPackageName != null && signatures != null
+                        && !signatures.getSigningDetails().equals(SigningDetails.UNKNOWN)) {
+                    initiatingPackageSigningInfo = new SigningInfo(signatures.getSigningDetails());
+                }
+                info.installSourceInfo = new InstallSourceInfo(
+                        mInstallSource.mInitiatingPackageName,
+                        initiatingPackageSigningInfo,
+                        mInstallSource.mOriginatingPackageName,
+                        mInstallSource.mInstallerPackageName,
+                        mInstallSource.mUpdateOwnerPackageName,
+                        mInstallSource.mPackageSource,
+                        mOriginalInstallerPackageName);
+            } else {
+                info.installSourceInfo = null;
+            }
+        } finally {
+            mLock.unlock();
         }
         return info;
     }
@@ -1618,37 +1735,49 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     }
 
     public boolean isPrepared() {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             return mPrepared;
+        } finally {
+            mLock.unlock();
         }
     }
 
     public boolean isSealed() {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             return mSealed;
+        } finally {
+            mLock.unlock();
         }
     }
 
-    /** @hide */
+    @Hide
     boolean isPreapprovalRequested() {
         return mPreapprovalRequested.get();
     }
 
-    /** @hide */
+    @Hide
     boolean isCommitted() {
         return mCommitted.get();
     }
 
-    /** @hide */
+    @Hide
     boolean isDestroyed() {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             return mDestroyed;
+        } finally {
+            mLock.unlock();
         }
     }
 
     private boolean isInTerminalState() {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             return mSessionApplied || mSessionFailed;
+        } finally {
+            mLock.unlock();
         }
     }
 
@@ -1658,7 +1787,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     }
 
     private void assertNotLocked(String cookie) {
-        if (Thread.holdsLock(mLock)) {
+        if (mLock.isHeldByCurrentThread()) {
             throw new IllegalStateException(cookie + " is holding mLock");
         }
     }
@@ -1754,7 +1883,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     @Override
     public String[] getNames() {
         assertCallerIsOwnerRootOrVerifier();
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             assertPreparedAndNotDestroyedLocked("getNames");
             String[] names;
             if (!isCommitted()) {
@@ -1763,6 +1893,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
                 names = getStageDirContentsLocked();
             }
             return ArrayUtils.removeString(names, APP_METADATA_FILE_NAME);
+        } finally {
+            mLock.unlock();
         }
     }
 
@@ -1978,7 +2110,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
         }
 
         assertCallerIsOwnerOrRoot();
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             assertPreparedAndNotCommittedOrDestroyedLocked("addChecksums");
 
             if (mChecksums.containsKey(name)) {
@@ -1986,6 +2119,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
             }
 
             mChecksums.put(name, new PerFileChecksum(checksums, signature));
+        } finally {
+            mLock.unlock();
         }
     }
 
@@ -2018,7 +2153,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
         }
 
         assertCallerIsOwnerOrRoot();
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             assertPreparedAndNotCommittedOrDestroyedLocked("removeSplit");
 
             try {
@@ -2026,6 +2162,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
             } catch (IOException e) {
                 throw ExceptionUtils.wrap(e);
             }
+        } finally {
+            mLock.unlock();
         }
     }
 
@@ -2065,8 +2203,11 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
                     "Cannot write regular files in a data loader installation session.");
         }
         assertCallerIsOwnerOrRoot();
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             assertPreparedAndNotSealedLocked("assertCanWrite");
+        } finally {
+            mLock.unlock();
         }
         if (reverseMode) {
             assertShellOrSystemCalling("Reverse mode");
@@ -2093,7 +2234,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     @Override
     public ParcelFileDescriptor getAppMetadataFd() {
         assertCallerIsOwnerOrRoot();
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             assertPreparedAndNotCommittedOrDestroyedLocked("getAppMetadataFd");
             if (!mHasAppMetadataFile) {
                 return null;
@@ -2103,16 +2245,21 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
             } catch (IOException e) {
                 throw ExceptionUtils.wrap(e);
             }
+        } finally {
+            mLock.unlock();
         }
     }
 
     @Override
     public void removeAppMetadata() {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             if (mHasAppMetadataFile) {
                 getStagedAppMetadataFile().delete();
                 mHasAppMetadataFile = false;
             }
+        } finally {
+            mLock.unlock();
         }
     }
 
@@ -2129,14 +2276,20 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     @Override
     public ParcelFileDescriptor openWriteAppMetadata() {
         assertCallerIsOwnerOrRoot();
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             assertPreparedAndNotSealedLocked("openWriteAppMetadata");
+        } finally {
+            mLock.unlock();
         }
         try {
             ParcelFileDescriptor fd = doWriteInternal(APP_METADATA_FILE_NAME, /* offsetBytes= */ 0,
                     /* lengthBytes= */ -1, null);
-            synchronized (mLock) {
+            mLock.lock();
+            try {
                 mHasAppMetadataFile = true;
+            } finally {
+                mLock.unlock();
             }
             return fd;
         } catch (IOException e) {
@@ -2223,13 +2376,14 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     }
 
     private ParcelFileDescriptor doWriteInternal(String name, long offsetBytes, long lengthBytes,
-            ParcelFileDescriptor incomingFd) throws IOException {
+            @Nullable ParcelFileDescriptor incomingFd) throws IOException {
         // Quick validity check of state, and allocate a pipe for ourselves. We
         // then do heavy disk allocation outside the lock, but this open pipe
         // will block any attempted install transitions.
         final RevocableFileDescriptor fd;
         final FileBridge bridge;
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             if (PackageInstaller.ENABLE_REVOCABLE_FD) {
                 fd = new RevocableFileDescriptor();
                 bridge = null;
@@ -2239,6 +2393,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
                 bridge = new FileBridge();
                 mBridges.add(bridge);
             }
+        } finally {
+            mLock.unlock();
         }
 
         try {
@@ -2299,13 +2455,16 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
 
                     // We're done here, so remove the "bridge" that was holding
                     // the session active.
-                    synchronized (mLock) {
+                    mLock.lock();
+                    try {
                         if (PackageInstaller.ENABLE_REVOCABLE_FD) {
                             mFds.remove(fd);
                         } else {
                             bridge.forceClose();
                             mBridges.remove(bridge);
                         }
+                    } finally {
+                        mLock.unlock();
                     }
                 }
                 return null;
@@ -2329,13 +2488,16 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
                     "Cannot read regular files in a data loader installation session.");
         }
         assertCallerIsOwnerOrRoot();
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             assertPreparedAndNotCommittedOrDestroyedLocked("openRead");
             try {
                 return openReadInternalLocked(name);
             } catch (IOException e) {
                 throw ExceptionUtils.wrap(e);
             }
+        } finally {
+            mLock.unlock();
         }
     }
 
@@ -2429,7 +2591,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
             return;
         }
         if (isMultiPackage()) {
-            synchronized (mLock) {
+            mLock.lock();
+            try {
                 boolean sealFailed = false;
                 for (int i = mChildSessions.size() - 1; i >= 0; --i) {
                     // seal all children, regardless if any of them fail; we'll throw/return
@@ -2441,10 +2604,13 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
                 if (sealFailed) {
                     return;
                 }
+            } finally {
+                mLock.unlock();
             }
         }
 
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             if (mHasAppMetadataFile) {
                 File appMetadataFile = getStagedAppMetadataFile();
                 long sizeLimit = getAppMetadataSizeLimit();
@@ -2460,6 +2626,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
                     appMetadataFile.renameTo(getTmpAppMetadataFile());
                 }
             }
+        } finally {
+            mLock.unlock();
         }
 
         dispatchSessionSealed();
@@ -2480,8 +2648,11 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     }
 
     private void sealInternal() throws PackageManagerException {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             sealLocked();
+        } finally {
+            mLock.unlock();
         }
     }
 
@@ -2499,7 +2670,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
 
     private String fetchPackageName() {
         assertSealed("fetchPackageName");
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             final ParseTypeImpl input = ParseTypeImpl.forDefaultParsing();
             final List<File> addedFiles = getAddedApksLocked();
             for (File addedFile : addedFiles) {
@@ -2516,6 +2688,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
                 }
             }
             throw new IllegalStateException("Can't fetch package name for session=" + sessionId);
+        } finally {
+            mLock.unlock();
         }
     }
 
@@ -2623,7 +2797,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
                 == PackageManager.PERMISSION_GRANTED;
     }
 
-    private boolean isInstallationAllowed(PackageStateInternal psi) {
+    private boolean isInstallationAllowed(@Nullable PackageStateInternal psi) {
         if (psi == null || psi.getPkg() == null) {
             return true;
         }
@@ -2641,7 +2815,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     /**
      * Check if this package can be installed archived.
      */
-    private static boolean isArchivedInstallationAllowed(PackageStateInternal psi) {
+    private static boolean isArchivedInstallationAllowed(@Nullable PackageStateInternal psi) {
         if (psi == null) {
             return true;
         }
@@ -2651,7 +2825,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     /**
      * Checks if the package can be installed on IncFs.
      */
-    private static boolean isIncrementalInstallationAllowed(PackageStateInternal psi) {
+    private static boolean isIncrementalInstallationAllowed(@Nullable PackageStateInternal psi) {
         if (psi == null || psi.getPkg() == null) {
             return true;
         }
@@ -2669,7 +2843,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
                 "statusReceiver can't be null for the root session");
         assertCallerIsOwnerOrRoot();
 
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             assertPreparedAndNotDestroyedLocked("commit of session " + sessionId);
             assertNoWriteFileTransfersOpenLocked();
 
@@ -2712,6 +2887,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
             } catch (PackageManagerException e) {
                 return false;
             }
+        } finally {
+            mLock.unlock();
         }
 
         return true;
@@ -2729,7 +2906,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
         //             mostly superficial, consider splitting this method for the parent and
         //             single / child sessions.
         try {
-            synchronized (mLock) {
+            mLock.lock();
+            try {
                 if (isCommitted()) {
                     return true;
                 }
@@ -2771,6 +2949,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
                                     sessionId));
                 }
                 committedMillis = System.currentTimeMillis();
+            } finally {
+                mLock.unlock();
             }
             synchronized (mMetrics) {
                 mMetrics.onSessionCommitted(committedMillis);
@@ -2799,8 +2979,11 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     }
 
     @NonNull List<PackageInstallerSession> getChildSessions() {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             return getChildSessionsLocked();
+        } finally {
+            mLock.unlock();
         }
     }
 
@@ -2843,7 +3026,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
         dispatchSessionFinished(error, detailMessage, null);
     }
 
-    private void onSessionVerificationFailure(int error, String msg, Bundle extras) {
+    private void onSessionVerificationFailure(int error, String msg, @Nullable Bundle extras) {
         Slog.e(TAG, "Failed to verify session " + sessionId);
         // Logging of developer verification failure.
         if (extras != null && extras.containsKey(EXTRA_DEVELOPER_VERIFICATION_FAILURE_REASON)) {
@@ -2854,14 +3037,6 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
             }
         }
         extras = appendDeveloperVerificationExtensionResponse(extras);
-        // Dispatch message to remove session from PackageInstallerService.
-        dispatchSessionFinished(error, msg, extras);
-        maybeFinishChildSessions(error, msg);
-    }
-
-    private void onSessionDependencyResolveFailure(int error, String msg) {
-        Slog.e(TAG, "Failed to resolve dependency for session " + sessionId);
-        Bundle extras = appendDeveloperVerificationExtensionResponse(null);
         // Dispatch message to remove session from PackageInstallerService.
         dispatchSessionFinished(error, msg, extras);
         maybeFinishChildSessions(error, msg);
@@ -2899,7 +3074,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
      */
     @AnyThread
     void onAfterSessionRead(SparseArray<PackageInstallerSession> allSessions) {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             // Resolve null values to actual object references
             for (int i = mChildSessions.size() - 1; i >= 0; --i) {
                 int childSessionId = mChildSessions.keyAt(i);
@@ -2937,13 +3113,18 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
             } catch (PackageManagerException e) {
                 Slog.e(TAG, "Package not valid", e);
             }
+        } finally {
+            mLock.unlock();
         }
     }
 
     /** Update the timestamp of when the staged session last changed state */
     public void markUpdated() {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             this.updatedMillis = System.currentTimeMillis();
+        } finally {
+            mLock.unlock();
         }
     }
 
@@ -2970,7 +3151,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
 
         mCallback.checkSessionQuota(newOwnerAppInfo.uid);
 
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             assertCallerIsOwnerOrRoot();
             assertPreparedAndNotSealedLocked("transfer");
 
@@ -2983,8 +3165,11 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
             mInstallerUid = newOwnerAppInfo.uid;
             mInstallSource = InstallSource.create(packageName, null /* originatingPackageName */,
                     packageName, mInstallerUid, mInstallSource.mOriginalInstallerUid,
+                    mInstallSource.mOriginalInstallerPackageName,
                     packageName, null /* installerAttributionTag */,
                     params.packageSource);
+        } finally {
+            mLock.unlock();
         }
     }
 
@@ -3038,9 +3223,12 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     private static boolean isTargetSdkConditionSatisfied(PackageInstallerSession session) {
         final int validatedTargetSdk;
         final String packageName;
-        synchronized (session.mLock) {
+        session.mLock.lock();
+        try {
             validatedTargetSdk = session.mValidatedTargetSdk;
             packageName = session.mPackageName;
+        } finally {
+            session.mLock.unlock();
         }
 
         ApplicationInfo appInfo = new ApplicationInfo();
@@ -3178,7 +3366,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     }
 
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
-    boolean shouldAllowDeveloperVerificationEmergencyBypass(String packageName) {
+    boolean shouldAllowDeveloperVerificationEmergencyBypass(@Nullable String packageName) {
         final String verifierPackageName = mDeveloperVerifierController.getVerifierPackageName();
         if (verifierPackageName == null) {
             // Impossible condition. The verifier must exist because otherwise we wouldn't get
@@ -3396,10 +3584,13 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
         // Send request to the verifier. The result will be handled asynchronously in the callback.
         final SigningInfo signingInfo;
         final List<SharedLibraryInfo> declaredLibraries;
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             signingInfo = new SigningInfo(mSigningDetails);
             declaredLibraries =
                     mPackageLite == null ? null : mPackageLite.getDeclaredLibraries();
+        } finally {
+            mLock.unlock();
         }
         int verificationFlags = 0;
         if (Flags.verificationServiceAdb() && isAdbInstall()) {
@@ -3931,26 +4122,38 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     }
 
     private IntentSender getRemoteStatusReceiver() {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             return mRemoteStatusReceiver;
+        } finally {
+            mLock.unlock();
         }
     }
 
     private void setRemoteStatusReceiver(IntentSender remoteStatusReceiver) {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             mRemoteStatusReceiver = remoteStatusReceiver;
+        } finally {
+            mLock.unlock();
         }
     }
 
     private IntentSender getPreapprovalRemoteStatusReceiver() {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             return mPreapprovalRemoteStatusReceiver;
+        } finally {
+            mLock.unlock();
         }
     }
 
     private void setPreapprovalRemoteStatusReceiver(IntentSender remoteStatusReceiver) {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             mPreapprovalRemoteStatusReceiver = remoteStatusReceiver;
+        } finally {
+            mLock.unlock();
         }
     }
 
@@ -3961,7 +4164,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
         if (isApexSession() || params.mode != SessionParams.MODE_INHERIT_EXISTING) {
             return;
         }
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             if (mStageDirInUse) {
                 throw new PackageManagerException(INSTALL_FAILED_INTERNAL_ERROR,
                         "Session files in use");
@@ -4022,6 +4226,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
                 throw new PackageManagerException(INSTALL_FAILED_INSUFFICIENT_STORAGE,
                         "Failed to inherit existing install", e);
             }
+        } finally {
+            mLock.unlock();
         }
     }
 
@@ -4037,7 +4243,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     }
 
     private void parseApk() throws PackageManagerException {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             if (mStageDirInUse) {
                 throw new PackageManagerException(INSTALL_FAILED_INTERNAL_ERROR,
                         "Session files in use");
@@ -4073,12 +4280,15 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
             } else {
                 mPackageLite = getOrParsePackageLiteLocked(mResolvedBaseFile, /* flags */ 0);
             }
+        } finally {
+            mLock.unlock();
         }
     }
 
     @WorkerThread
     private File prepareExtractNativeLibraries() throws PackageManagerException {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             if (mPackageLite == null) {
                 return null;
             }
@@ -4099,13 +4309,18 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
                 return null;
             }
             return libDir;
+        } finally {
+            mLock.unlock();
         }
     }
 
     private void verifyNonStaged()
             throws PackageManagerException {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             markStageDirInUseLocked();
+        } finally {
+            mLock.unlock();
         }
         synchronized (mMetrics) {
             mMetrics.onSessionVerificationStarted();
@@ -4268,55 +4483,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
             return;
         }
 
-        if (!Flags.sdkDependencyInstallerDeprecation()
-                && params.isAutoInstallDependenciesEnabled
-                && !isMultiPackage()) {
-            mDependencyInstallerEnabled.set(true);
-            resolveLibraryDependenciesIfNeeded();
-        } else {
-            install();
-        }
-    }
-
-
-    private void resolveLibraryDependenciesIfNeeded() {
-        synchronized (mLock) {
-            List<SharedLibraryInfo> missingLibraries = new ArrayList<>();
-            try {
-                missingLibraries = mInstallDependencyHelper.getMissingSharedLibraries(mPackageLite);
-            } catch (PackageManagerException e) {
-                handleDependencyResolutionFailure(e);
-            } catch (Exception e) {
-                handleDependencyResolutionFailure(
-                        new PackageManagerException(
-                                INSTALL_FAILED_MISSING_SHARED_LIBRARY, e.getMessage()));
-            }
-
-            mMissingSharedLibraryCount.set(missingLibraries.size());
-            mInstallDependencyHelper.resolveLibraryDependenciesIfNeeded(missingLibraries,
-                    mPackageLite, mPm.snapshotComputer(), userId, mHandler,
-                    new OutcomeReceiver<>() {
-
-                        @Override
-                        public void onResult(Void result) {
-                            install();
-                        }
-
-                        @Override
-                        public void onError(@NonNull PackageManagerException e) {
-                            handleDependencyResolutionFailure(e);
-                        }
-                    });
-        }
-    }
-
-    private void handleDependencyResolutionFailure(@NonNull PackageManagerException e) {
-        final String completeMsg = ExceptionUtils.getCompleteMessage(e);
-        setSessionFailed(e.error, completeMsg);
-        onSessionDependencyResolveFailure(e.error, completeMsg);
-        PackageMetrics.onDependencyInstallationFailure(
-                sessionId, getPackageName(), e.error, mInstallerUid, params,
-                mMissingSharedLibraryCount.get());
+        install();
     }
 
     /**
@@ -4328,12 +4495,15 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     @Nullable
     private InstallingSession createInstallingSession(CompletableFuture<InstallResult> future)
             throws PackageManagerException {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             if (!mSealed) {
                 throw new PackageManagerException(
                         INSTALL_FAILED_INTERNAL_ERROR, "Session not sealed");
             }
             markStageDirInUseLocked();
+        } finally {
+            mLock.unlock();
         }
 
         if (isMultiPackage()) {
@@ -4374,21 +4544,25 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
         }
 
         if (!isMultiPackage() && !isApexSession()) {
-            synchronized (mLock) {
+            mLock.lock();
+            try {
                 // This shouldn't be null, but have this code path just in case.
                 if (mPackageLite == null) {
                     Slog.wtf(TAG, "Session: " + sessionId + ". Don't have a valid PackageLite.");
                 }
                 mPackageLite = getOrParsePackageLiteLocked(stageDir, /* flags */ 0);
+            } finally {
+                mLock.unlock();
             }
         }
 
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             return new InstallingSession(sessionId, stageDir, localObserver, params, mInstallSource,
                     user, mSigningDetails, mInstallerUid, mPackageLite, mPreVerifiedDomains, mPm,
-                    mHasAppMetadataFile, mDependencyInstallerEnabled.get(),
-                    mMissingSharedLibraryCount.get(), mDeveloperVerificationStatusInternal,
-                    mWarnings);
+                    mHasAppMetadataFile, mDeveloperVerificationStatusInternal, mWarnings);
+        } finally {
+            mLock.unlock();
         }
     }
 
@@ -4490,8 +4664,11 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
             return filter.test(this);
         }
         final List<PackageInstallerSession> childSessions;
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             childSessions = getChildSessionsLocked();
+        } finally {
+            mLock.unlock();
         }
         for (PackageInstallerSession child: childSessions) {
             if (filter.test(child)) {
@@ -4560,6 +4737,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
 
         mSigningDetails = apk.getSigningDetails();
         mHasDeviceAdminReceiver = apk.isHasDeviceAdminReceiver();
+        mIsRegisteredAppStoreCandidate = apk.isRegisteredAppStoreCandidate();
     }
 
     /**
@@ -4624,6 +4802,20 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
                     TextUtils.formatSimple("Session: %d. No packages staged in %s", sessionId,
                           stageDir.getAbsolutePath()));
         }
+
+        long totalApkSizeBytes = 0;
+        for (ApkLite apk : addedFiles) {
+            totalApkSizeBytes += new File(apk.getPath()).length();
+        }
+
+        // Set a reasonable hard limit of 200GiB for total APK size.
+        if (totalApkSizeBytes > InstallLocationUtils.MAX_SESSION_SIZE_BYTES) {
+            throw new PackageManagerException(INSTALL_FAILED_INVALID_APK,
+                    "Total package size " + totalApkSizeBytes
+                            + " exceeds maximum supported limit of "
+                            + InstallLocationUtils.MAX_SESSION_SIZE_BYTES + " bytes");
+        }
+
         List<String> artManagedFilePaths = getArtManagedFilePathsLocked();
 
         // Verify that all staged packages are internally consistent
@@ -4698,11 +4890,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
             CollectionUtils.addAll(stagedSplitTypes, apk.getSplitTypes());
         }
 
-        if (com.android.art.flags.Flags.artManagedInstallFilesValidationApi()) {
-            validateArtManagedInstallFiles(artManagedFilePaths);
-        } else {
-            verifySdmSignatures(artManagedFilePaths, mSigningDetails);
-        }
+        validateArtManagedInstallFiles(artManagedFilePaths);
 
         if (removeSplitList.size() > 0) {
             if (pkgInfo == null) {
@@ -4827,6 +5015,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
             }
             mPackageLite = pkgLiteResult.getResult();
             packageLite = mPackageLite;
+            mIsRegisteredAppStoreCandidate = mPackageLite.isRegisteredAppStoreCandidate();
         } else {
             final ApplicationInfo appInfo = pkgInfo.applicationInfo;
             ParseResult<PackageLite> pkgLiteResult = ApkLiteParseUtils.parsePackageLite(
@@ -4897,46 +5086,21 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
             // the installation) and removes the unneeded ones during the next file GC (typically
             // when the device is idle).
             final File oatDir = new File(packageInstallDir, "oat");
-            if (Flags.alternativeForDexoptCleanup()) {
-                Path oatPath = oatDir.toPath();
-                try (Stream<Path> stream = Files.walk(oatPath)) {
-                    for (Path path : (Iterable<Path>) stream::iterator) {
-                        if (Files.isRegularFile(path)) {
-                            mResolvedInheritedFiles.add(path.toFile());
-                            String subDir = oatPath.relativize(path.getParent()).toString();
-                            if (!subDir.equals("") && !mResolvedOatSubDirs.contains(subDir)) {
-                                mResolvedOatSubDirs.add(subDir);
-                            }
-                        }
-                    }
-                } catch (NoSuchFileException e) {
-                    // The oat directory does not exist. This is expected.
-                } catch (IOException | UncheckedIOException e) {
-                    Slog.e(TAG, "Error walking directory " + oatDir, e);
-                }
-            } else {
-                if (oatDir.exists()) {
-                    final File[] archSubdirs = oatDir.listFiles();
-
-                    if (archSubdirs != null && archSubdirs.length > 0) {
-                        final String[] instructionSets =
-                                InstructionSets.getAllDexCodeInstructionSets();
-                        for (File archSubDir : archSubdirs) {
-                            // Skip any directory that isn't an ISA subdir.
-                            if (!ArrayUtils.contains(instructionSets, archSubDir.getName())) {
-                                continue;
-                            }
-
-                            File[] files = archSubDir.listFiles();
-                            if (files == null || files.length == 0) {
-                                continue;
-                            }
-
-                            mResolvedOatSubDirs.add(archSubDir.getName());
-                            mResolvedInheritedFiles.addAll(Arrays.asList(files));
+            Path oatPath = oatDir.toPath();
+            try (Stream<Path> stream = Files.walk(oatPath)) {
+                for (Path path : (Iterable<Path>) stream::iterator) {
+                    if (Files.isRegularFile(path)) {
+                        mResolvedInheritedFiles.add(path.toFile());
+                        String subDir = oatPath.relativize(path.getParent()).toString();
+                        if (!subDir.equals("") && !mResolvedOatSubDirs.contains(subDir)) {
+                            mResolvedOatSubDirs.add(subDir);
                         }
                     }
                 }
+            } catch (NoSuchFileException e) {
+                // The oat directory does not exist. This is expected.
+            } catch (IOException | UncheckedIOException e) {
+                Slog.e(TAG, "Error walking directory " + oatDir, e);
             }
 
             // Inherit native libraries for DONT_KILL sessions.
@@ -5064,8 +5228,11 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     }
 
     private IncrementalFileStorages getIncrementalFileStorages() {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             return mIncrementalFileStorages;
+        } finally {
+            mLock.unlock();
         }
     }
 
@@ -5326,7 +5493,6 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
         return true;
     }
 
-    @FlaggedApi(com.android.art.flags.Flags.FLAG_ART_MANAGED_INSTALL_FILES_VALIDATION_API)
     private void validateArtManagedInstallFiles(List<String> artManagedFilePaths)
             throws PackageManagerException {
         for (ValidationResult result :
@@ -5365,37 +5531,6 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     }
 
     /**
-     * Verifies the signatures of SDM files.
-     *
-     * SDM is a file format that contains the cloud compilation artifacts. As a requirement, the SDM
-     * file should be signed with the same key as the APK.
-     *
-     * TODO(b/377474232): Move this logic to ART Service.
-     */
-    private static void verifySdmSignatures(List<String> artManagedFilePaths,
-            SigningDetails expectedSigningDetails) throws PackageManagerException {
-        ParseTypeImpl input = ParseTypeImpl.forDefaultParsing();
-        for (String path : artManagedFilePaths) {
-            if (!path.endsWith(".sdm")) {
-                continue;
-            }
-            // SDM is a format introduced in Android 16, so we don't need to support older
-            // signature schemes.
-            int minSignatureScheme = SigningDetails.SignatureSchemeVersion.SIGNING_BLOCK_V3;
-            ParseResult<SigningDetails> verified =
-                    ApkSignatureVerifier.verify(input, path, minSignatureScheme);
-            if (verified.isError()) {
-                throw new PackageManagerException(
-                        INSTALL_FAILED_INVALID_APK, "Failed to verify SDM signatures");
-            }
-            if (!expectedSigningDetails.signaturesMatchExactly(verified.getResult())) {
-                throw new PackageManagerException(
-                        INSTALL_FAILED_INVALID_APK, "SDM signatures are inconsistent with APK");
-            }
-        }
-    }
-
-    /**
      * @return the uid of the owner this session
      */
     public int getInstallerUid() {
@@ -5414,8 +5549,11 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
      */
     @VisibleForTesting(visibility = PACKAGE)
     public String getPackageName() {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             return mPackageName;
+        } finally {
+            mLock.unlock();
         }
     }
 
@@ -5423,14 +5561,20 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
      * @return the timestamp of when this session last changed state
      */
     public long getUpdatedMillis() {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             return updatedMillis;
+        } finally {
+            mLock.unlock();
         }
     }
 
     long getCommittedMillis() {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             return committedMillis;
+        } finally {
+            mLock.unlock();
         }
     }
 
@@ -5443,20 +5587,29 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     }
 
     InstallSource getInstallSource() {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             return mInstallSource;
+        } finally {
+            mLock.unlock();
         }
     }
 
     SigningDetails getSigningDetails() {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             return mSigningDetails;
+        } finally {
+            mLock.unlock();
         }
     }
 
     PackageLite getPackageLite() {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             return mPackageLite;
+        } finally {
+            mLock.unlock();
         }
     }
 
@@ -5549,6 +5702,21 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
             if (!tmpFile.renameTo(toFile)) {
                 throw new IOException("Failed to rename " + tmpFile + " to " + toFile);
             }
+            // .fsv_meta files are generated during the build process and exist solely on the
+            // system partition. If we are inheriting a base APK from the system partition, we
+            // must enable fs-verity on the copied file so it retains its verification status.
+            if (new File(fromFile.getAbsolutePath() + ".fsv_meta").exists()) {
+                try {
+                    com.android.internal.security.VerityUtils.setUpFsverity(
+                            toFile.getAbsolutePath());
+                    if (LOGD) {
+                        Slog.d(TAG, "Successfully enabled fs-verity for base APK: "
+                                + toFile.getAbsolutePath());
+                    }
+                } catch (IOException e) {
+                    Slog.w(TAG, "Failed to set up fs-verity for " + toFile.getAbsolutePath(), e);
+                }
+            }
         }
         Slog.d(TAG, "Copied " + fromFiles.size() + " files into " + toDir);
     }
@@ -5557,7 +5725,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     private void extractNativeLibraries(File libDir) throws PackageManagerException {
         NativeLibraryHelper.Handle handle = null;
         try {
-            synchronized (mLock) {
+            mLock.lock();
+            try {
                 Objects.requireNonNull(mPackageLite);
                 try {
                     handle = NativeLibraryHelper.Handle.create(mPackageLite);
@@ -5568,6 +5737,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
                 // Release the mLock before starting the native lib extraction.
                 // Use mStageDirInUse to prevent stage dir from being deleted during the extraction.
                 markStageDirInUseLocked();
+            } finally {
+                mLock.unlock();
             }
             // Native library extraction may take a very long time and we don't want to trigger
             // a watchdog kill and crash the system server.
@@ -5581,6 +5752,18 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
         } finally {
             IoUtils.closeQuietly(handle);
             Watchdog.getInstance().resumeWatchingCurrentThread("extract_native_libraries");
+        }
+    }
+
+    void setSessionAllowedForUnknownSources() {
+        mLock.lock();
+        try {
+            mAllowedForUnknownSources = true;
+            synchronized (mMetrics) {
+                mMetrics.onInstallerHasSessionAllowedForUnknownSourcePermission();
+            }
+        } finally {
+            mLock.unlock();
         }
     }
 
@@ -5600,8 +5783,11 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
 
         if (accepted) {
             // Mark and kick off another install pass
-            synchronized (mLock) {
+            mLock.lock();
+            try {
                 mPermissionsManuallyAccepted = true;
+            } finally {
+                mLock.unlock();
             }
             root.mHandler.obtainMessage(
                     isCommitted() ? MSG_INSTALL : MSG_PRE_APPROVAL_REQUEST).sendToTarget();
@@ -5704,7 +5890,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     public void open() throws IOException {
         activate();
         boolean wasPrepared;
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             wasPrepared = mPrepared;
             if (!mPrepared) {
                 if (stageDir != null) {
@@ -5717,6 +5904,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
 
                 mPrepared = true;
             }
+        } finally {
+            mLock.unlock();
         }
 
         if (!wasPrepared) {
@@ -5736,18 +5925,24 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     }
 
     private void closeInternal(boolean checkCaller) {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             if (checkCaller) {
                 assertCallerIsOwnerOrRoot();
             }
+        } finally {
+            mLock.unlock();
         }
         deactivate();
     }
 
     private void deactivate() {
         int activeCount;
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             activeCount = mActiveCount.decrementAndGet();
+        } finally {
+            mLock.unlock();
         }
         if (activeCount == 0) {
             mCallback.onSessionActiveChanged(this, false);
@@ -5779,13 +5974,16 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
      */
     private boolean dispatchPendingAbandonCallback() {
         final Runnable callback;
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             if (!mStageDirInUse) {
                 return false;
             }
             mStageDirInUse = false;
             callback = mPendingAbandonCallback;
             mPendingAbandonCallback = null;
+        } finally {
+            mLock.unlock();
         }
         if (callback != null) {
             callback.run();
@@ -5801,7 +5999,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
             mIsPerfLockAcquired = false;
         }
         final Runnable r;
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             assertNotChild("abandon");
             assertCallerIsOwnerOrRootOrSystem();
             if (isInTerminalState()) {
@@ -5825,6 +6024,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
                 mCallback.onSessionChanged(this);
                 return;
             }
+        } finally {
+            mLock.unlock();
         }
 
         // Post the callback instead of running it directly here because the verification could have
@@ -5884,7 +6085,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
             throw new IllegalArgumentException("Invalid name: " + name);
         }
 
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             assertCallerIsOwnerOrRoot();
             assertPreparedAndNotSealedLocked("addFile");
 
@@ -5892,6 +6094,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
                     new InstallationFile(location, name, lengthBytes, metadata, signature)))) {
                 throw new IllegalArgumentException("File already added: " + name);
             }
+        } finally {
+            mLock.unlock();
         }
     }
 
@@ -5907,7 +6111,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
             throw new IllegalStateException("Must specify package name to remove a split");
         }
 
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             assertCallerIsOwnerOrRoot();
             assertPreparedAndNotSealedLocked("removeFile");
 
@@ -5915,6 +6120,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
                     new InstallationFile(location, getRemoveMarkerName(name), -1, null, null)))) {
                 throw new IllegalArgumentException("File already removed: " + name);
             }
+        } finally {
+            mLock.unlock();
         }
     }
 
@@ -6159,16 +6366,22 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
 
     @Override
     public int[] getChildSessionIds() {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             return getChildSessionIdsLocked();
+        } finally {
+            mLock.unlock();
         }
     }
 
     private boolean canBeAddedAsChild(int parentCandidate) {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             return (!hasParentSessionId() || mParentSessionId == parentCandidate)
                     && !isCommitted()
                     && !mDestroyed;
+        } finally {
+            mLock.unlock();
         }
     }
 
@@ -6222,7 +6435,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
                 throw new IllegalStateException("Unable to add child session " + childSessionId
                         + " as it is in an invalid state.");
             }
-            synchronized (mLock) {
+            mLock.lock();
+            try {
                 assertCallerIsOwnerOrRoot();
                 assertPreparedAndNotSealedLocked("addChildSessionId");
 
@@ -6232,6 +6446,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
                 }
                 childSession.setParentSessionId(this.sessionId);
                 mChildSessions.put(childSessionId, childSession);
+            } finally {
+                mLock.unlock();
             }
         } finally {
             releaseTransactionLock();
@@ -6241,7 +6457,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
 
     @Override
     public void removeChildSessionId(int sessionId) {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             assertCallerIsOwnerOrRoot();
             assertPreparedAndNotSealedLocked("removeChildSessionId");
 
@@ -6260,6 +6477,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
                 releaseTransactionLock();
                 session.releaseTransactionLock();
             }
+        } finally {
+            mLock.unlock();
         }
     }
 
@@ -6268,30 +6487,61 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
      * If {@link SessionInfo#INVALID_ID} is passed, it will be unset.
      */
     void setParentSessionId(int parentSessionId) {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             if (parentSessionId != SessionInfo.INVALID_ID
                     && mParentSessionId != SessionInfo.INVALID_ID) {
                 throw new IllegalStateException("The parent of " + sessionId + " is" + " already"
                         + "set to " + mParentSessionId);
             }
             this.mParentSessionId = parentSessionId;
+        } finally {
+            mLock.unlock();
         }
     }
 
     boolean hasParentSessionId() {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             return mParentSessionId != SessionInfo.INVALID_ID;
+        } finally {
+            mLock.unlock();
         }
     }
 
     @Override
     public int getParentSessionId() {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             return mParentSessionId;
+        } finally {
+            mLock.unlock();
         }
     }
 
-    private void dispatchSessionFinished(int returnCode, String msg, Bundle extras) {
+    boolean isRegisteredAppStoreCandidate() {
+        return mIsRegisteredAppStoreCandidate;
+    }
+
+    boolean isInstallingRegisteredAppStore() {
+        if (!android.permission.flags.Flags.registeredAppStore()) {
+            return false;
+        }
+        if (!isRegisteredAppStoreCandidate()
+                || getPackageName() == null
+                || getSigningDetails() == null) {
+            return false;
+        }
+        final RegisteredAppStoreController controller =
+                mPm.mInstallerService.getRegisteredAppStoreController();
+        if (controller == null) {
+            return false;
+        }
+        return Boolean.TRUE.equals(controller.isPackageAllowlisted(
+                getPackageName(), getSigningDetails(), userId));
+    }
+
+    private void dispatchSessionFinished(int returnCode, String msg, @Nullable Bundle extras) {
         // Session can be marked as finished due to user rejecting pre approval or commit request,
         // any internal error or after successful completion. As such, check whether
         // the session is in the preapproval stage or the commit stage.
@@ -6299,12 +6549,17 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
                 /* forPreapproval= */ isPreapprovalRequested() && !isCommitted());
 
         final String packageName;
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             mFinalStatus = returnCode;
             mFinalMessage = msg;
             packageName = getPackageName();
+        } finally {
+            mLock.unlock();
         }
+        final boolean isInstallingRegisteredAppStore = isInstallingRegisteredAppStore();
         synchronized (mMetrics) {
+            mMetrics.onInstallingRegisteredAppStore(isInstallingRegisteredAppStore);
             mMetrics.onInternalInstallationFinished();
             mMetrics.onSessionFinished(returnCode, packageName);
         }
@@ -6388,10 +6643,13 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
         if (statusReceiver == null) {
             throw new IllegalArgumentException("Status receiver cannot be null.");
         }
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             assertPreparedAndNotSealedLocked("request of session " + sessionId);
             mPreapprovalDetails = details;
             setPreapprovalRemoteStatusReceiver(statusReceiver);
+        } finally {
+            mLock.unlock();
         }
         synchronized (mMetrics) {
             mMetrics.onPreapprovalSet();
@@ -6399,8 +6657,11 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     }
 
     private void dispatchPreapprovalRequest() {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             assertPreparedAndNotPreapprovalRequestedLocked("dispatchPreapprovalRequest");
+        } finally {
+            mLock.unlock();
         }
 
         // Mark this session are pre-approval requested, and ready to progress to the next phase.
@@ -6464,10 +6725,13 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
             }
         }
         // Okay to proceed
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             assertCallerIsOwnerOrRoot();
             assertPreparedAndNotSealedLocked("setPreVerifiedDomains");
             mPreVerifiedDomains = preVerifiedDomains;
+        } finally {
+            mLock.unlock();
         }
     }
 
@@ -6497,9 +6761,12 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     @Nullable
     public DomainSet getPreVerifiedDomains() {
         assertCallerIsOwnerOrRoot();
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             assertPreparedAndNotCommittedOrDestroyedLocked("getPreVerifiedDomains");
             return mPreVerifiedDomains;
+        } finally {
+            mLock.unlock();
         }
     }
 
@@ -6522,7 +6789,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     }
 
     void setSessionReady() {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             // Do not allow destroyed/failed session to change state
             if (mDestroyed || mSessionFailed) return;
             mSessionReady = true;
@@ -6530,12 +6798,15 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
             mSessionFailed = false;
             mSessionErrorCode = PackageManager.INSTALL_UNKNOWN;
             mSessionErrorMessage = "";
+        } finally {
+            mLock.unlock();
         }
         mCallback.onSessionChanged(this);
     }
 
     void setSessionFailed(int errorCode, String errorMessage) {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             // Do not allow destroyed/failed session to change state
             if (mDestroyed || mSessionFailed) return;
             mSessionReady = false;
@@ -6544,13 +6815,16 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
             mSessionErrorCode = errorCode;
             mSessionErrorMessage = errorMessage;
             Slog.d(TAG, "Marking session " + sessionId + " as failed: " + errorMessage);
+        } finally {
+            mLock.unlock();
         }
         destroy("Session marked as failed: " + errorMessage);
         mCallback.onSessionChanged(this);
     }
 
     private void setSessionApplied() {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             // Do not allow destroyed/failed session to change state
             if (mDestroyed || mSessionFailed) return;
             mSessionReady = false;
@@ -6559,55 +6833,78 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
             mSessionErrorCode = INSTALL_SUCCEEDED;
             mSessionErrorMessage = "";
             Slog.d(TAG, "Marking session " + sessionId + " as applied");
+        } finally {
+            mLock.unlock();
         }
         destroy(null);
         mCallback.onSessionChanged(this);
     }
 
-    /** @hide */
+    @Hide
     boolean isSessionReady() {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             return mSessionReady;
+        } finally {
+            mLock.unlock();
         }
     }
 
-    /** @hide */
+    @Hide
     boolean isSessionApplied() {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             return mSessionApplied;
+        } finally {
+            mLock.unlock();
         }
     }
 
-    /** @hide */
+    @Hide
     boolean isSessionFailed() {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             return mSessionFailed;
+        } finally {
+            mLock.unlock();
         }
     }
 
-    /** @hide */
+    @Hide
     int getSessionErrorCode() {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             return mSessionErrorCode;
+        } finally {
+            mLock.unlock();
         }
     }
 
-    /** @hide */
+    @Hide
     String getSessionErrorMessage() {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             return mSessionErrorMessage;
+        } finally {
+            mLock.unlock();
         }
     }
 
     void registerUnarchivalListener(IntentSender intentSender) {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             this.mUnarchivalListeners.add(intentSender);
+        } finally {
+            mLock.unlock();
         }
     }
 
     Set<IntentSender> getUnarchivalListeners() {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             return new ArraySet<>(mUnarchivalListeners);
+        } finally {
+            mLock.unlock();
         }
     }
 
@@ -6659,13 +6956,14 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     /**
      * Free up storage used by this session.
      */
-    private void destroyInternal(String reason) {
+    private void destroyInternal(@Nullable String reason) {
         if (reason != null) {
             Slog.i(TAG,
                     "Session [" + this.sessionId + "] was destroyed because of [" + reason + "]");
         }
         final IncrementalFileStorages incrementalFileStorages;
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             mSealed = true;
             if (!params.isStaged) {
                 mDestroyed = true;
@@ -6679,6 +6977,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
             }
             incrementalFileStorages = mIncrementalFileStorages;
             mIncrementalFileStorages = null;
+        } finally {
+            mLock.unlock();
         }
         try {
             if (incrementalFileStorages != null) {
@@ -6705,8 +7005,11 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     }
 
     void dump(IndentingPrintWriter pw) {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             dumpLocked(pw);
+        } finally {
+            mLock.unlock();
         }
     }
 
@@ -6772,7 +7075,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     /**
      * This method doesn't change internal states and is safe to call outside the lock.
      */
-    private static void sendOnUserActionRequired(Context context, IntentSender target,
+    private static void sendOnUserActionRequired(Context context, @Nullable IntentSender target,
             int sessionId, Intent intent) {
         if (target == null) {
             Slog.e(TAG, "Missing receiver for pending user action.");
@@ -6799,7 +7102,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
      */
     private static void sendOnPackageInstalled(Context context, IntentSender target, int sessionId,
             boolean showNotification, int userId, String basePackageName, int returnCode,
-            boolean isPreapproval, String msg, Bundle extras) {
+            boolean isPreapproval, String msg, @Nullable Bundle extras) {
         if (INSTALL_SUCCEEDED == returnCode && showNotification) {
             boolean update = (extras != null) && extras.getBoolean(Intent.EXTRA_REPLACING);
             Notification notification = PackageInstallerService.buildSuccessNotification(context,
@@ -6873,8 +7176,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
     /**
      * This method doesn't change internal states and is safe to call outside the lock.
      */
-    private static void sendPendingStreaming(Context context, IntentSender target, int sessionId,
-            @Nullable String cause) {
+    private static void sendPendingStreaming(Context context, @Nullable IntentSender target,
+            int sessionId, @Nullable String cause) {
         if (target == null) {
             Slog.e(TAG, "Missing receiver for pending streaming status.");
             return;
@@ -6944,7 +7247,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
      * @param sessionsDir The directory containing the sessions
      */
     void write(@NonNull TypedXmlSerializer out, @NonNull File sessionsDir) throws IOException {
-        synchronized (mLock) {
+        mLock.lock();
+        try {
             if (mDestroyed && !params.isStaged) {
                 return;
             }
@@ -6963,6 +7267,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
             out.attributeInt(null, ATTR_INSTALLER_UID, mInstallerUid);
             out.attributeInt(null, ATTR_ORIGINAL_INSTALLER_UID,
                     mInstallSource.mOriginalInstallerUid);
+            writeStringAttribute(out, ATTR_ORIGINAL_INSTALLER_PACKAGE_NAME,
+                    mInstallSource.mOriginalInstallerPackageName);
             writeStringAttribute(out, ATTR_INITIATING_PACKAGE_NAME,
                     mInstallSource.mInitiatingPackageName);
             writeStringAttribute(out, ATTR_ORIGINATING_PACKAGE_NAME,
@@ -7096,6 +7402,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
                     out.endTag(null, TAG_PRE_VERIFIED_DOMAINS);
                 }
             }
+        } finally {
+            mLock.unlock();
         }
 
         out.endTag(null, TAG_SESSION);
@@ -7119,9 +7427,15 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
      * Called to log the metrics about a session being removed due to expiration.
      */
     public void onSessionExpired() {
+        final boolean isInstallingRegisteredAppStore = isInstallingRegisteredAppStore();
         synchronized (mMetrics) {
+            mMetrics.onInstallingRegisteredAppStore(isInstallingRegisteredAppStore);
             mMetrics.onSessionExpired();
         }
+    }
+
+    public boolean isLocked() {
+        return mLock.isLocked();
     }
 
     /**
@@ -7143,8 +7457,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
             @NonNull StagingManager stagingManager, @NonNull File sessionsDir,
             @NonNull PackageSessionProvider sessionProvider,
             @NonNull SilentUpdatePolicy silentUpdatePolicy,
-            @NonNull DeveloperVerifierController developerVerifierController,
-            @NonNull InstallDependencyHelper installDependencyHelper)
+            @NonNull DeveloperVerifierController developerVerifierController)
             throws IOException, XmlPullParserException {
         final int sessionId = in.getAttributeInt(null, ATTR_SESSION_ID);
         final int userId = in.getAttributeInt(null, ATTR_USER_ID);
@@ -7160,6 +7473,8 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
                         userId));
         final int originalInstallerUid = in.getAttributeInt(null, ATTR_ORIGINAL_INSTALLER_UID,
                 installerUid);
+        final String originalInstallerPackageName = readStringAttribute(in,
+                ATTR_ORIGINAL_INSTALLER_PACKAGE_NAME);
         final String installInitiatingPackageName =
                 readStringAttribute(in, ATTR_INITIATING_PACKAGE_NAME);
         final String installOriginatingPackageName =
@@ -7348,7 +7663,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
 
         InstallSource installSource = InstallSource.create(installInitiatingPackageName,
                 installOriginatingPackageName, installerPackageName, installPackageUid,
-                originalInstallerUid,
+                originalInstallerUid, originalInstallerPackageName,
                 updateOwnerPackageName, installerAttributionTag, params.packageSource);
         return new PackageInstallerSession(callback, context, pm, sessionProvider,
                 silentUpdatePolicy, installerThread, stagingManager, sessionId, userId,
@@ -7357,7 +7672,7 @@ public class PackageInstallerSession extends IPackageInstallerSession.Stub {
                 checksumsMap, prepared, committed, destroyed, sealed, childSessionIdsArray,
                 parentSessionId, isReady, isFailed, isApplied, sessionErrorCode,
                 sessionErrorMessage, preVerifiedDomains, developerVerifierController,
-                initialVerificationPolicy, currentVerificationPolicy, installDependencyHelper,
+                initialVerificationPolicy, currentVerificationPolicy,
                 /* restoredOnReboot= */ true);
     }
 }

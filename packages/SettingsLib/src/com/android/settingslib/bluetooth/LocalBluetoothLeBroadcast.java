@@ -70,8 +70,8 @@ import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -102,6 +102,7 @@ public class LocalBluetoothLeBroadcast implements LocalBluetoothProfile {
     public static final int BROADCAST_STATE_UNKNOWN = 0;
     public static final int BROADCAST_STATE_ON = 1;
     public static final int BROADCAST_STATE_OFF = 2;
+    private static final int BROADCAST_NAME_PREFIX_MAX_LENGTH = 27;
     private static final String DEFAULT_BROADCAST_NAME_PREFIX = "Broadcast";
 
     @Retention(RetentionPolicy.SOURCE)
@@ -150,8 +151,8 @@ public class LocalBluetoothLeBroadcast implements LocalBluetoothProfile {
     private final Object mBroadcastIdLock = new Object();
     private String mAppSourceName = "";
     private String mNewAppSourceName = "";
-    private boolean mIsBroadcastProfileReady = false;
-    private boolean mIsBroadcastAssistantProfileReady = false;
+    private volatile boolean mIsBroadcastProfileReady = false;
+    private volatile boolean mIsBroadcastAssistantProfileReady = false;
     private boolean mImproveCompatibility = false;
     private String mProgramInfo;
     private String mBroadcastName;
@@ -162,7 +163,8 @@ public class LocalBluetoothLeBroadcast implements LocalBluetoothProfile {
     // Cached broadcast callbacks being register before service is connected.
     private ConcurrentHashMap<BluetoothLeBroadcast.Callback, Executor>
             mCachedBroadcastCallbackExecutorMap = new ConcurrentHashMap<>();
-    private Set<BluetoothDevice> mLocalSinksPendingSourceRemoval = new HashSet<>();
+    private final Map<BluetoothDevice, Integer> mLocalSinksPendingSourceRemoval =
+            new ConcurrentHashMap<>();
 
     private final ServiceListener mServiceListener =
             new ServiceListener() {
@@ -211,11 +213,13 @@ public class LocalBluetoothLeBroadcast implements LocalBluetoothProfile {
                         unregisterServiceCallBack(mBroadcastCallback);
                         mCachedBroadcastCallbackExecutorMap.clear();
                         resetCacheInfo();
+                        mServiceBroadcast = null;
                     }
                     if ((profile == BluetoothProfile.LE_AUDIO_BROADCAST_ASSISTANT)
                             && mIsBroadcastAssistantProfileReady) {
                         mIsBroadcastAssistantProfileReady = false;
                         unregisterBroadcastAssistantCallback(mBroadcastAssistantCallback);
+                        mServiceBroadcastAssistant = null;
                     }
 
                     if (!mIsBroadcastAssistantProfileReady && !mIsBroadcastProfileReady) {
@@ -420,29 +424,35 @@ public class LocalBluetoothLeBroadcast implements LocalBluetoothProfile {
                     }
                     String packageName = mContext.getPackageName();
                     if (!packageName.equals(SYSUI_PKG)) {
-                        Log.d(TAG,
+                        Log.d(
+                                TAG,
                                 "Skip notifyPrivateBroadcastReceived, not triggered by SystemUI.");
                         return;
                     }
                     if (state.getBroadcastId() == mBroadcastId
-                            || !mLocalSinksPendingSourceRemoval.isEmpty()) {
-                        Log.d(TAG,
+                            || isLocalSinkPendingRemoval(sink, state.getBroadcastId())) {
+                        Log.d(
+                                TAG,
                                 "Skip notifyPrivateBroadcastReceived, onReceiveStateChanged "
                                         + "triggered by personal audio sharing.");
                         return;
                     }
-                    var sourceStateAndSelectedChannel = getLocalSourceStateWithSelectedChannel(
-                            mProfileManager, sink, sourceId, state);
+                    var sourceStateAndSelectedChannel =
+                            getLocalSourceStateWithSelectedChannel(
+                                    mProfileManager, sink, sourceId, state);
                     var sourceState = sourceStateAndSelectedChannel.first;
                     var selectedChannel = sourceStateAndSelectedChannel.second;
-                    if (sourceState == STREAMING || sourceState == DECRYPTION_FAILED
+                    if (sourceState == STREAMING
+                            || sourceState == DECRYPTION_FAILED
                             || sourceState == PAUSED
                             || (Flags.audioStreamPlayPauseByModifySource()
-                            && sourceState == PAUSED_BY_RECEIVER)) {
+                                    && sourceState == PAUSED_BY_RECEIVER)) {
                         List<BluetoothLeAudioContentMetadata> subgroupMetadata =
                                 state.getSubgroupMetadata();
-                        String programInfo = subgroupMetadata.isEmpty() ? ""
-                                : subgroupMetadata.getFirst().getProgramInfo();
+                        String programInfo =
+                                subgroupMetadata.isEmpty()
+                                        ? ""
+                                        : subgroupMetadata.getFirst().getProgramInfo();
                         notifyPrivateBroadcastReceived(
                                 sink,
                                 sourceId,
@@ -453,6 +463,11 @@ public class LocalBluetoothLeBroadcast implements LocalBluetoothProfile {
                     }
                 }
             };
+
+    private boolean isLocalSinkPendingRemoval(BluetoothDevice sink, int broadcastId) {
+        return mLocalSinksPendingSourceRemoval.containsKey(sink)
+                && mLocalSinksPendingSourceRemoval.get(sink) == broadcastId;
+    }
 
     private class BroadcastSettingsObserver extends ContentObserver {
         BroadcastSettingsObserver(Handler h) {
@@ -466,7 +481,9 @@ public class LocalBluetoothLeBroadcast implements LocalBluetoothProfile {
         }
     }
 
-    LocalBluetoothLeBroadcast(Context context, CachedBluetoothDeviceManager deviceManager,
+    LocalBluetoothLeBroadcast(
+            Context context,
+            CachedBluetoothDeviceManager deviceManager,
             LocalBluetoothProfileManager profileManager) {
         mContext = context;
         mDeviceManager = deviceManager;
@@ -609,11 +626,10 @@ public class LocalBluetoothLeBroadcast implements LocalBluetoothProfile {
     }
 
     private void setProgramInfo(String programInfo, boolean updateContentResolver) {
-        if (TextUtils.isEmpty(programInfo)) {
-            Log.d(TAG, "setProgramInfo: programInfo is null or empty");
-            return;
+        if (programInfo == null) {
+            programInfo = "";
         }
-        if (mProgramInfo != null && TextUtils.equals(mProgramInfo, programInfo)) {
+        if (TextUtils.equals(mProgramInfo, programInfo)) {
             Log.d(TAG, "setProgramInfo: programInfo is not changed");
             return;
         }
@@ -1139,7 +1155,11 @@ public class LocalBluetoothLeBroadcast implements LocalBluetoothProfile {
         if (name == null || name.isEmpty()) {
             name = DEFAULT_BROADCAST_NAME_PREFIX;
         }
-        return name + UNDERLINE + postfix;
+        return (name.length() < BROADCAST_NAME_PREFIX_MAX_LENGTH
+                        ? name
+                        : name.substring(0, BROADCAST_NAME_PREFIX_MAX_LENGTH))
+                + UNDERLINE
+                + postfix;
     }
 
     private byte[] getDefaultValueOfBroadcastCode() {
@@ -1152,6 +1172,7 @@ public class LocalBluetoothLeBroadcast implements LocalBluetoothProfile {
             Log.d(TAG, "resetCacheInfo:");
         }
         setAppSourceName("", /* updateContentResolver= */ true);
+        setProgramInfo("", /* updateContentResolver= */ true);
         mBluetoothLeBroadcastMetadata = null;
         synchronized (mBroadcastIdLock) {
             mBroadcastId = UNKNOWN_VALUE_PLACEHOLDER;
@@ -1192,6 +1213,13 @@ public class LocalBluetoothLeBroadcast implements LocalBluetoothProfile {
         if (DEBUG) {
             Log.d(TAG, "stopLocalSourceReceivers()");
         }
+        if (mServiceBroadcastAssistant == null) {
+            Log.w(
+                    TAG,
+                    "stopLocalSourceReceivers: mServiceBroadcastAssistant is null; skipping source"
+                            + " removal.");
+            return;
+        }
         for (BluetoothDevice device : mServiceBroadcastAssistant.getConnectedDevices()) {
             for (BluetoothLeBroadcastReceiveState receiveState :
                     mServiceBroadcastAssistant.getAllSources(device)) {
@@ -1199,7 +1227,7 @@ public class LocalBluetoothLeBroadcast implements LocalBluetoothProfile {
                 int localBroadcastId = getLatestBroadcastId();
                 if (receiveState.getBroadcastId() != localBroadcastId) continue;
 
-                mLocalSinksPendingSourceRemoval.add(device);
+                mLocalSinksPendingSourceRemoval.put(device, receiveState.getBroadcastId());
                 mServiceBroadcastAssistant.removeSource(device, receiveState.getSourceId());
             }
         }
@@ -1222,20 +1250,33 @@ public class LocalBluetoothLeBroadcast implements LocalBluetoothProfile {
         mContext.sendBroadcast(intent);
     }
 
-    private void notifyPrivateBroadcastReceived(BluetoothDevice sink, int sourceId, int broadcastId,
+    private void notifyPrivateBroadcastReceived(
+            BluetoothDevice sink,
+            int sourceId,
+            int broadcastId,
             String programInfo,
             LocalBluetoothLeBroadcastAssistant.LocalBluetoothLeBroadcastSourceState state,
             Set<Integer> selectedChannelIndex) {
-        var data = new PrivateBroadcastReceiveData(sink, sourceId, broadcastId, programInfo, state,
-                selectedChannelIndex);
+        var data =
+                new PrivateBroadcastReceiveData(
+                        sink, sourceId, broadcastId, programInfo, state, selectedChannelIndex);
         Intent intent = new Intent(ACTION_LE_AUDIO_PRIVATE_BROADCAST_RECEIVED);
         intent.putExtra(EXTRA_PRIVATE_BROADCAST_RECEIVE_DATA, data);
         intent.setPackage(SETTINGS_PKG);
-        Log.d(TAG,
-                "notifyPrivateBroadcastReceived for sink = " + sink + " with sourceId = " + sourceId
-                        + " state = " + state + " selectedChannelIndex = "
-                        + selectedChannelIndex + " programInfo = " + programInfo
-                        + " broadcastId = " + broadcastId);
+        Log.d(
+                TAG,
+                "notifyPrivateBroadcastReceived for sink = "
+                        + sink
+                        + " with sourceId = "
+                        + sourceId
+                        + " state = "
+                        + state
+                        + " selectedChannelIndex = "
+                        + selectedChannelIndex
+                        + " programInfo = "
+                        + programInfo
+                        + " broadcastId = "
+                        + broadcastId);
         mContext.sendBroadcast(intent);
     }
 
@@ -1246,8 +1287,10 @@ public class LocalBluetoothLeBroadcast implements LocalBluetoothProfile {
 
     /** Handle profile connected for {@link CachedBluetoothDevice}. */
     @WorkerThread
-    public void handleProfileConnected(@NonNull CachedBluetoothDevice cachedDevice,
-            int bluetoothProfile, @Nullable LocalBluetoothManager btManager) {
+    public void handleProfileConnected(
+            @NonNull CachedBluetoothDevice cachedDevice,
+            int bluetoothProfile,
+            @Nullable LocalBluetoothManager btManager) {
         if (!SYSUI_PKG.equals(mContext.getPackageName())) {
             Log.d(TAG, "Skip handleProfileConnected, not a valid caller");
             return;
@@ -1296,8 +1339,8 @@ public class LocalBluetoothLeBroadcast implements LocalBluetoothProfile {
             return;
         }
 
-        Intent intent = new Intent(
-                LocalBluetoothLeBroadcast.ACTION_LE_AUDIO_SHARING_DEVICE_CONNECTED);
+        Intent intent =
+                new Intent(LocalBluetoothLeBroadcast.ACTION_LE_AUDIO_SHARING_DEVICE_CONNECTED);
         intent.putExtra(LocalBluetoothLeBroadcast.EXTRA_BLUETOOTH_DEVICE, device);
         intent.setPackage(SETTINGS_PKG);
         Log.d(TAG, "notify device connected, device = " + device.getAnonymizedAddress());
@@ -1306,20 +1349,21 @@ public class LocalBluetoothLeBroadcast implements LocalBluetoothProfile {
     }
 
     private boolean isAutoRejoinDevice(@Nullable BluetoothDevice bluetoothDevice) {
-        String metadataValue = BluetoothUtils.getFastPairCustomizedField(bluetoothDevice,
-                AUTO_REJOIN_BROADCAST_TAG);
-        return getLatestBroadcastId() != UNKNOWN_VALUE_PLACEHOLDER && Objects.equals(metadataValue,
-                String.valueOf(getLatestBroadcastId()));
+        String metadataValue =
+                BluetoothUtils.getFastPairCustomizedField(
+                        bluetoothDevice, AUTO_REJOIN_BROADCAST_TAG);
+        return getLatestBroadcastId() != UNKNOWN_VALUE_PLACEHOLDER
+                && Objects.equals(metadataValue, String.valueOf(getLatestBroadcastId()));
     }
 
-    private boolean isFirstConnectedProfile(@Nullable CachedBluetoothDevice cachedDevice,
-            int bluetoothProfile) {
+    private boolean isFirstConnectedProfile(
+            @Nullable CachedBluetoothDevice cachedDevice, int bluetoothProfile) {
         if (cachedDevice == null) return false;
         return cachedDevice.getProfiles().stream()
                 .noneMatch(
                         profile ->
                                 profile.getProfileId() != bluetoothProfile
                                         && profile.getConnectionStatus(cachedDevice.getDevice())
-                                        == BluetoothProfile.STATE_CONNECTED);
+                                                == BluetoothProfile.STATE_CONNECTED);
     }
 }

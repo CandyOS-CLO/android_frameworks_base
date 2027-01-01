@@ -37,7 +37,6 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.HandlerExecutor;
 import android.os.Looper;
-import android.os.SystemProperties;
 import android.provider.Settings;
 import android.telephony.CarrierConfigManager;
 import android.telephony.CellSignalStrength;
@@ -306,8 +305,7 @@ public class NetworkControllerImpl extends BroadcastReceiver
             MobileSignalControllerFactory mobileFactory,
             @Main Handler handler,
             LogBuffer logBuffer,
-            ShadeModeInteractor shadeModeInteractor
-    ) {
+            ShadeModeInteractor shadeModeInteractor) {
         mContext = context;
         mTelephonyListenerManager = telephonyListenerManager;
         mConfig = config;
@@ -757,6 +755,8 @@ public class NetworkControllerImpl extends BroadcastReceiver
         mCallbackHandler.setListening(cb, false);
     }
 
+    // TODO(b/539669861): Refactor AsyncTask to avoid StaticFieldLeak.
+    @SuppressWarnings("StaticFieldLeak")
     @Override
     public void setWifiEnabled(final boolean enabled) {
         new AsyncTask<Void, Void, Void>() {

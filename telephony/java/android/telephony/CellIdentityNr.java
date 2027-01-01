@@ -27,6 +27,8 @@ package android.telephony;
 
 import static android.text.TextUtils.formatSimple;
 
+import android.annotation.Hide;
+import android.annotation.SystemApi;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -65,7 +67,7 @@ public final class CellIdentityNr extends CellIdentity {
     // a list of additional PLMN-IDs reported for this cell
     private final ArraySet<String> mAdditionalPlmns;
 
-    /** @hide */
+    @Hide
     public CellIdentityNr() {
         super(TAG, CellInfo.TYPE_NR, null, null, null, null);
         mNrArfcn = CellInfo.UNAVAILABLE;
@@ -92,9 +94,8 @@ public final class CellIdentityNr extends CellIdentity {
      * @param alphal long alpha Operator Name String or Enhanced Operator Name String.
      * @param alphas short alpha Operator Name String or Enhanced Operator Name String.
      * @param additionalPlmns a list of additional PLMN IDs broadcast by the cell
-     *
-     * @hide
      */
+    @Hide
     public CellIdentityNr(int pci, int tac, int nrArfcn, @NonNull @NgranBand int[] bands,
                           @Nullable String mccStr, @Nullable String mncStr, long nci,
                           @Nullable String alphal, @Nullable String alphas,
@@ -128,7 +129,7 @@ public final class CellIdentityNr extends CellIdentity {
     }
 
 // QTI_END: 2022-09-11: Telephony: CAG and SNPN feature
-    /** @hide */
+    @SystemApi
     @Override
     public @NonNull CellIdentityNr sanitizeLocationInfo() {
         return new CellIdentityNr(CellInfo.UNAVAILABLE, CellInfo.UNAVAILABLE, mNrArfcn,
@@ -138,7 +139,7 @@ public final class CellIdentityNr extends CellIdentity {
 // QTI_END: 2022-09-11: Telephony: CAG and SNPN feature
     }
 
-    /** @hide */
+    @Hide
     protected void updateGlobalCellId() {
         mGlobalCellId = null;
         String plmn = getPlmn();
@@ -151,8 +152,8 @@ public final class CellIdentityNr extends CellIdentity {
 
     /**
      * @return a CellLocation object for this CellIdentity.
-     * @hide
      */
+    @SystemApi
     @NonNull
     @Override
     public CellLocation asCellLocation() {
@@ -274,7 +275,7 @@ public final class CellIdentityNr extends CellIdentity {
         return mMncStr;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int getChannelNumber() {
         return mNrArfcn;
@@ -374,7 +375,7 @@ public final class CellIdentityNr extends CellIdentity {
                 }
             };
 
-    /** @hide */
+    @Hide
     protected static CellIdentityNr createFromParcelBody(Parcel in) {
         return new CellIdentityNr(in);
     }

@@ -30,6 +30,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -48,9 +49,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -58,7 +58,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.systemui.common.ui.compose.load
 import com.android.systemui.res.R
+import com.android.systemui.statusbar.pipeline.mobile.ui.compose.TextIcon
 import com.android.systemui.statusbar.pipeline.mobile.ui.model.DualSim
+import com.android.systemui.statusbar.pipeline.mobile.ui.model.NetworkType
 import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.MobileIconViewModelCommon
 import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.StackedMobileIconViewModel
 import com.android.systemui.statusbar.pipeline.shared.ui.composable.StackedMobileIconDimensions.BarBaseHeightFiveBarsSp
@@ -73,7 +75,6 @@ import com.android.systemui.statusbar.pipeline.shared.ui.composable.StackedMobil
 import com.android.systemui.statusbar.pipeline.shared.ui.composable.StackedMobileIconDimensions.HorizontalPaddingFiveBarsSp
 import com.android.systemui.statusbar.pipeline.shared.ui.composable.StackedMobileIconDimensions.HorizontalPaddingFourBarsSp
 import com.android.systemui.statusbar.pipeline.shared.ui.composable.StackedMobileIconDimensions.IconHeightSp
-import com.android.systemui.statusbar.pipeline.shared.ui.composable.StackedMobileIconDimensions.IconPaddingSp
 import com.android.systemui.statusbar.pipeline.shared.ui.composable.StackedMobileIconDimensions.IconSpacingSp
 import com.android.systemui.statusbar.pipeline.shared.ui.composable.StackedMobileIconDimensions.IconWidthFiveBarsSp
 import com.android.systemui.statusbar.pipeline.shared.ui.composable.StackedMobileIconDimensions.IconWidthFourBarsSp
@@ -92,13 +93,15 @@ fun StackedMobileIcon(viewModel: StackedMobileIconViewModel, modifier: Modifier 
     val dualSim = viewModel.dualSim ?: return
 
     val contentColor = LocalContentColor.current
-    val padding = with(LocalDensity.current) { IconPaddingSp.toDp() }
     val horizontalArrangement = with(LocalDensity.current) { spacedBy(IconSpacingSp.toDp()) }
 
     Row(
         horizontalArrangement = horizontalArrangement,
         verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier.padding(horizontal = padding),
+        modifier =
+            modifier.clearAndSetSemantics {
+                viewModel.contentDescription?.let { contentDescription = it }
+            },
     ) {
         if (viewModel.activityContainerVisible) {
             ActivityIndicators(
@@ -111,32 +114,43 @@ fun StackedMobileIcon(viewModel: StackedMobileIconViewModel, modifier: Modifier 
         viewModel.networkTypeIcon?.let {
             // Provide the RAT context needed for the resource overlays
             val ratContext = viewModel.mobileContext ?: LocalContext.current
-            CompositionLocalProvider(LocalContext provides ratContext) {
-                val height = with(LocalDensity.current) { IconHeightSp.toDp() }
-                val paddingEnd = with(LocalDensity.current) { RatIndicatorPaddingSp.toDp() }
-                Image(
-                    painter = painterResource(it.resId),
-                    contentDescription = it.contentDescription?.load(),
-                    modifier = Modifier.height(height).padding(end = paddingEnd),
-                    colorFilter = ColorFilter.tint(contentColor, BlendMode.SrcIn),
-                    contentScale = ContentScale.FillHeight,
-                )
+            key(ratContext) {
+                CompositionLocalProvider(LocalContext provides ratContext) {
+                    val height = with(LocalDensity.current) { IconHeightSp.toDp() }
+                    val paddingEnd = with(LocalDensity.current) { RatIndicatorPaddingSp.toDp() }
+                    when (it) {
+                        is NetworkType.Drawable -> {
+                            Image(
+                                painter = painterResource(it.wrapped.resId),
+                                contentDescription = null, // content description is set above
+                                modifier =
+                                    Modifier.height(height)
+                                        .padding(end = paddingEnd)
+                                        .clearAndSetSemantics {},
+                                colorFilter = ColorFilter.tint(contentColor, BlendMode.SrcIn),
+                                contentScale = ContentScale.FillHeight,
+                            )
+                        }
+
+                        is NetworkType.Text -> {
+                            it.text.load()?.let { text ->
+                                TextIcon(text = text, modifier = Modifier.padding(end = paddingEnd))
+                            }
+                        }
+                    }
+                }
             }
         }
 
-        StackedMobileIcon(
-            viewModel = dualSim,
-            color = contentColor,
-            contentDescription = viewModel.contentDescription,
-        )
+        StackedMobileIcon(viewModel = dualSim, color = contentColor)
 
         if (viewModel.roaming) {
             val height = with(LocalDensity.current) { RoamingIconHeightSp.toDp() }
             val paddingTop = with(LocalDensity.current) { RoamingIconPaddingTopSp.toDp() }
             Image(
                 painter = painterResource(R.drawable.stat_sys_roaming_updated),
-                contentDescription = stringResource(R.string.data_connection_roaming),
-                modifier = Modifier.height(height).offset(y = paddingTop),
+                contentDescription = null, // set on the top level Row
+                modifier = Modifier.height(height).offset(y = paddingTop).clearAndSetSemantics {},
                 colorFilter = ColorFilter.tint(contentColor, BlendMode.SrcIn),
                 contentScale = ContentScale.FillHeight,
             )
@@ -162,15 +176,14 @@ fun CustomStackedMobileIcon(viewModel: StackedMobileIconViewModel, modifier: Mod
     Row(
         horizontalArrangement = horizontalArrangement,
         verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier.padding(horizontal = padding),
+        modifier =
+            modifier.padding(horizontal = padding).clearAndSetSemantics {
+                viewModel.contentDescription?.let { contentDescription = it }
+            },
     ) {
         CustomDualMobileGroupIcon(viewModel)
         if (showSignalStrengthIcon) {
-            StackedMobileIcon(
-                viewModel = dualSim,
-                color = contentColor,
-                contentDescription = viewModel.contentDescription,
-            )
+            StackedMobileIcon(viewModel = dualSim, color = contentColor)
         }
 
         if (viewModel.roaming) {
@@ -178,7 +191,7 @@ fun CustomStackedMobileIcon(viewModel: StackedMobileIconViewModel, modifier: Mod
             val paddingTop = with(LocalDensity.current) { RoamingIconPaddingTopSp.toDp() }
             Image(
                 painter = painterResource(R.drawable.stat_sys_roaming_updated),
-                contentDescription = stringResource(R.string.data_connection_roaming),
+                contentDescription = null, // set on the top level Row
                 modifier = Modifier.height(height).offset(y = paddingTop),
                 colorFilter = ColorFilter.tint(contentColor, BlendMode.SrcIn),
                 contentScale = ContentScale.FillHeight,
@@ -237,23 +250,26 @@ private fun CustomMobileGroupIcon(viewModel: MobileIconViewModelCommon) {
     }
 
     networkTypeIcon?.let {
-        Image(
-            painter = painterResource(it.resId),
-            contentDescription = it.contentDescription?.load(),
-            modifier = Modifier.height(height),
-            colorFilter = ColorFilter.tint(contentColor, BlendMode.SrcIn),
-            contentScale = ContentScale.FillHeight,
-        )
+        when (it) {
+            is NetworkType.Drawable -> {
+                Image(
+                    painter = painterResource(it.wrapped.resId),
+                    contentDescription = it.wrapped.contentDescription?.load(),
+                    modifier = Modifier.height(height),
+                    colorFilter = ColorFilter.tint(contentColor, BlendMode.SrcIn),
+                    contentScale = ContentScale.FillHeight,
+                )
+            }
+
+            is NetworkType.Text -> {
+                it.text.load()?.let { text -> TextIcon(text = text) }
+            }
+        }
     }
 }
 
 @Composable
-private fun StackedMobileIcon(
-    viewModel: DualSim,
-    color: Color,
-    contentDescription: String?,
-    modifier: Modifier = Modifier,
-) {
+private fun StackedMobileIcon(viewModel: DualSim, color: Color, modifier: Modifier = Modifier) {
     // Removing 1 to get the real number of bars
     val numberOfBars = max(viewModel.primary.numberOfLevels, viewModel.secondary.numberOfLevels) - 1
     val dimensions = if (numberOfBars == 5) FiveBarsDimensions else FourBarsDimensions
@@ -261,11 +277,9 @@ private fun StackedMobileIcon(
         with(LocalDensity.current) { dimensions.totalWidth.toDp() to IconHeightSp.toDp() }
 
     Canvas(
-        modifier
-            .width(iconSize.first)
-            .height(iconSize.second)
-            .semantics { contentDescription?.let { this.contentDescription = it } }
-            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        modifier.width(iconSize.first).height(iconSize.second).graphicsLayer {
+            compositingStrategy = CompositingStrategy.Offscreen
+        }
     ) {
         val rtl = layoutDirection == LayoutDirection.Rtl
         scale(if (rtl) -1f else 1f, 1f) {
@@ -388,7 +402,6 @@ private object StackedMobileIconDimensions {
     val VolteIconHeightSp = 7.sp
     // Common dimensions
     val IconHeightSp = 12.sp
-    val IconPaddingSp = 4.sp
     val IconSpacingSp = 2.sp
     val BarsVerticalPaddingSp = 1.5.sp
     val BarsLevelIncrementSp = 1.sp
@@ -404,7 +417,7 @@ private object StackedMobileIconDimensions {
     val ExclamationVerticalSpacing = 1.sp
     val ExclamationHorizontalOffset = 1.sp
 
-    // Dimensions dependant on the number of total bars
+    // Dimensions dependent on the number of total bars
     val IconWidthFiveBarsSp = 18.5.sp
     val IconWidthFourBarsSp = 16.sp
     val HorizontalPaddingFiveBarsSp = 1.5.sp

@@ -75,6 +75,9 @@ interface WifiInteractor {
 
     /** True if we're configured to force-hide the VoWifi icon and false otherwise. */
     val isVoWifiForceHidden: Flow<Boolean>
+
+    /** True if auto-join is restricted to a subscription ID. */
+    val isWifiRestricted: Flow<Boolean>
 }
 
 @SysUISingleton
@@ -147,6 +150,8 @@ constructor(
 
     override val isVoWifiForceHidden: Flow<Boolean> =
         commonImsRepo.imsIconState.map { !it.showVowifiIcon }
+
+    override val isWifiRestricted: Flow<Boolean> = wifiRepository.isWifiRestricted
 
     private fun anyNonMatchingNetworkExists(
         currentNetwork: WifiNetworkModel.Active,

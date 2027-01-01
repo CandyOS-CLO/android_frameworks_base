@@ -19,6 +19,7 @@ package android.media;
 import static android.media.codec.Flags.apvSupport;
 import static android.media.mediarecorder.Flags.apvRecordingSupport;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 
@@ -286,7 +287,7 @@ public final class EncoderProfiles
         private int bitDepth;
         private int hdrFormat;
 
-        /** @hide */
+        @Hide
         @IntDef({
             HDR_NONE,
             HDR_HLG,
@@ -330,7 +331,7 @@ public final class EncoderProfiles
          */
         public static final int HDR_DOLBY_VISION = 4;
 
-        /** @hide */
+        @Hide
         @IntDef({
             YUV_420,
             YUV_422,

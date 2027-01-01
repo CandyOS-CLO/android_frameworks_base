@@ -39,6 +39,8 @@ class FakeScreenBrightnessRepository(
     override val maxLinearBrightness = brightnessInfo.map { LinearBrightness(it.brightnessMaximum) }
     override val isBrightnessOverriddenByWindow =
         MutableStateFlow(initialBrightnessInfo.isBrightnessOverrideByWindow).asStateFlow()
+    override val isConnectedDisplayUnsupported =
+        MutableStateFlow(false).asStateFlow()
 
     private val _isAutoBrightnessEnabled = MutableStateFlow(false)
     override val isAutoBrightnessEnabledFlow: StateFlow<Boolean> = _isAutoBrightnessEnabled.asStateFlow()

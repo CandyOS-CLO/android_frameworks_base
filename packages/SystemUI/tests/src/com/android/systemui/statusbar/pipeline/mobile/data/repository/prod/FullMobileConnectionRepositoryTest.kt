@@ -595,7 +595,7 @@ class FullMobileConnectionRepositoryTest : SysuiTestCase() {
         val realRepo =
             MobileConnectionRepositoryImpl(
                 SUB_ID,
-                mContext,
+                context,
                 subscriptionModel,
                 DEFAULT_NAME_MODEL,
                 SEP,

@@ -16,6 +16,7 @@
 
 package android.telephony.ims;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -148,10 +149,11 @@ public final class ImsReasonInfo implements Parcelable {
      * Call was disconnected because a handover is not feasible due to network conditions.
      */
     public static final int CODE_LOCAL_HO_NOT_FEASIBLE = 149;
+
     /**
      * This device does not support IMS.
-     * @hide
      */
+    @Hide
     public static final int CODE_LOCAL_IMS_NOT_SUPPORTED_ON_DEVICE = 150;
 
     /*
@@ -558,7 +560,7 @@ public final class ImsReasonInfo implements Parcelable {
     public static final int CODE_UT_SS_MODIFIED_TO_DIAL_VIDEO = 825;
 // QTI_END: 2017-12-06: Video: IMS: Add support for STK CC feature
 
-    /**@hide*/
+    @Hide
     @IntDef(value = {
             CODE_UT_NOT_SUPPORTED,
             CODE_UT_SERVICE_UNAVAILABLE,
@@ -745,8 +747,8 @@ public final class ImsReasonInfo implements Parcelable {
 
     /**
      * Call failed because of unobtainable number
-     * @hide
      */
+    @Hide
     public static final int CODE_UNOBTAINABLE_NUMBER = 1515;
 
     /**
@@ -912,14 +914,14 @@ public final class ImsReasonInfo implements Parcelable {
     /**
      * An attempt was made to place an emergency call over WFC when emergency services is not
      * currently available in the current location.
-     * @hide
      */
+    @Hide
     public static final int CODE_EMERGENCY_CALL_OVER_WFC_NOT_AVAILABLE = 1622;
 
     /**
      * Indicates that WiFi calling service is not available in the current location.
-     * @hide
      */
+    @Hide
     public static final int CODE_WFC_SERVICE_NOT_AVAILABLE_IN_THIS_LOCATION = 1623;
 
     /**
@@ -930,8 +932,8 @@ public final class ImsReasonInfo implements Parcelable {
 
     /**
      * The dialed RTT call should be retried without RTT
-     * @hide
      */
+    @Hide
     public static final int CODE_RETRY_ON_IMS_WITHOUT_RTT = 3001;
 
 // QTI_BEGIN: 2021-08-12: Telephony: IMS: Add support for additional call information
@@ -964,9 +966,7 @@ public final class ImsReasonInfo implements Parcelable {
     public static final int CODE_OEM_CAUSE_14 = 0xf00e;
     public static final int CODE_OEM_CAUSE_15 = 0xf00f;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(value = {
             CODE_UNSPECIFIED,
             CODE_LOCAL_ILLEGAL_ARGUMENT,
@@ -1345,7 +1345,6 @@ public final class ImsReasonInfo implements Parcelable {
     /**
      * Network string error messages.
      * mExtraMessage may have these values.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_MSG_SERVICE_NOT_AUTHORIZED =
@@ -1387,22 +1386,25 @@ public final class ImsReasonInfo implements Parcelable {
     public static final int EXTRA_CODE_CALL_RETRY_EMERGENCY = 4;
 
     // For main reason code
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.Q, publicAlternatives = "{@code "
             + "#getCode()}")
     public int mCode;
     // For the extra code value; it depends on the code value.
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.Q, publicAlternatives = "{@code "
             + "#getExtraCode()}")
     public int mExtraCode;
     // For the additional message of the reason info.
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.Q, publicAlternatives = "{@code "
             + "#getExtraMessage()}")
     public String mExtraMessage;
 
-    /** @hide */
+    @Hide
     public ImsReasonInfo() {
         mCode = CODE_UNSPECIFIED;
         mExtraCode = CODE_UNSPECIFIED;
@@ -1415,7 +1417,7 @@ public final class ImsReasonInfo implements Parcelable {
         mExtraMessage = in.readString();
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public ImsReasonInfo(int code, int extraCode) {
         mCode = code;

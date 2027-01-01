@@ -17,8 +17,11 @@
 
 package com.android.systemui.keyguard.data.quickaffordance
 
+import com.android.systemui.keyguard.data.repository.AppLaunchQuickAffordanceRepository
+import com.android.systemui.shared.Flags
 import com.google.android.systemui.keyguard.data.quickaffordance.NowPlayingQuickAffordanceConfig
 import dagger.Binds
+import dagger.Lazy
 import dagger.Module
 import dagger.Provides
 import dagger.multibindings.ElementsIntoSet
@@ -43,18 +46,41 @@ interface KeyguardDataQuickAffordanceModule {
             quickAccessWallet: QuickAccessWalletKeyguardQuickAffordanceConfig,
             qrCodeScanner: QrCodeScannerKeyguardQuickAffordanceConfig,
             videoCamera: VideoCameraQuickAffordanceConfig,
+            // TODO(b/512530757) Lazy can be removed after flag launch
+            appLaunchBuilder: Lazy<AppLaunchSetupQuickAffordanceConfig>,
+            appLaunchConfigFactory: AppLaunchQuickAffordanceConfig.Factory,
         ): Set<KeyguardQuickAffordanceConfig> {
-            return setOf(
-                camera,
-                doNotDisturb,
-                flashlight,
-                home,
-                mute,
-                nowPlaying,
-                quickAccessWallet,
-                qrCodeScanner,
-                videoCamera,
-            )
+            if (Flags.appLaunchQuickAffordances()) {
+                val appLaunchConfigs =
+                    (0 until AppLaunchQuickAffordanceRepository.MAX_APP_LAUNCH_SHORTCUTS).map {
+                        index ->
+                        appLaunchConfigFactory.create(index)
+                    }
+                return setOf(
+                    appLaunchBuilder.get(),
+                    camera,
+                    doNotDisturb,
+                    flashlight,
+                    home,
+                    mute,
+                    nowPlaying,
+                    quickAccessWallet,
+                    qrCodeScanner,
+                    videoCamera,
+                ) + appLaunchConfigs
+            } else {
+                return setOf(
+                    camera,
+                    doNotDisturb,
+                    flashlight,
+                    home,
+                    mute,
+                    nowPlaying,
+                    quickAccessWallet,
+                    qrCodeScanner,
+                    videoCamera,
+                )
+            }
         }
     }
 }
