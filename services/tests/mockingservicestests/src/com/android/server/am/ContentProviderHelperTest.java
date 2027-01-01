@@ -17,11 +17,13 @@
 package com.android.server.am;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
+import static com.android.dx.mockito.inline.extended.ExtendedMockito.doThrow;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.mockitoSession;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -29,6 +31,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 
@@ -48,8 +51,10 @@ import android.content.pm.UserInfo;
 import android.content.pm.UserProperties;
 import android.net.Uri;
 import android.os.Binder;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
+import android.os.RemoteCallback;
 import android.os.UserHandle;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
@@ -555,6 +560,51 @@ public final class ContentProviderHelperTest {
         ContentProviderHolder holder = mHelper.getContentProviderExternal(TEST_PROVIDER_NAME,
                 UserHandle.USER_SYSTEM, null, "test", callingUid, callingPid);
         assertNotNull(holder);
+    }
+
+    @Test
+    public void testGetMimeTypeFilterAsync_lookupThrows_sendsEmptyResult() throws Exception {
+        doReturn(SECONDARY_USER_ID).when(mUserController)
+                .unsafeConvertIncomingUser(SECONDARY_USER_ID);
+        doThrow(new SecurityException("No access to other users")).when(mPackageManager)
+                .resolveContentProvider(eq(TEST_PROVIDER_NAME), anyLong(), eq(SECONDARY_USER_ID));
+
+        assertMimeTypeResultIsEmpty(SECONDARY_USER_ID);
+    }
+
+    @Test
+    public void testGetMimeTypeFilterAsync_noSuchProvider_sendsEmptyResult() throws Exception {
+        doReturn(SECONDARY_USER_ID).when(mUserController)
+                .unsafeConvertIncomingUser(SECONDARY_USER_ID);
+        doReturn(null).when(mPackageManager)
+                .resolveContentProvider(eq(TEST_PROVIDER_NAME), anyLong(), eq(SECONDARY_USER_ID));
+
+        assertMimeTypeResultIsEmpty(SECONDARY_USER_ID);
+    }
+
+    @Test
+    public void testGetMimeTypeFilterAsync_isolatedCaller_sendsEmptyResult() throws Exception {
+        doThrow(new SecurityException("Isolated process not allowed")).when(mService)
+                .enforceNotIsolatedCaller(anyString());
+
+        assertMimeTypeResultIsEmpty(UserHandle.USER_SYSTEM);
+        verify(mPackageManager, never()).resolveContentProvider(any(), anyLong(), anyInt());
+    }
+
+    /**
+     * Asserts that the callback is invoked exactly once, with nothing in the result that tells the
+     * caller why there is no type.
+     */
+    private void assertMimeTypeResultIsEmpty(int userId) {
+        final RemoteCallback.OnResultListener listener =
+                mock(RemoteCallback.OnResultListener.class);
+
+        mHelper.getMimeTypeFilterAsync(Uri.parse("content://" + TEST_PROVIDER_NAME + "/1"), userId,
+                new RemoteCallback(listener));
+
+        final ArgumentCaptor<Bundle> resultCaptor = ArgumentCaptor.forClass(Bundle.class);
+        verify(listener).onResult(resultCaptor.capture());
+        assertTrue(resultCaptor.getValue().isEmpty());
     }
 
     @Test

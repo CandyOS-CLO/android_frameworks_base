@@ -1092,19 +1092,31 @@ public class ContentProviderHelper {
      * then it returns the contentProvider#getType.
      * Else, it returns the contentProvider#getTypeAnonymous, which does not
      * reveal any internal information which should be protected by any permission.
+     *
+     * <p>This is called through a oneway binder method, so an exception never reaches the caller,
+     * which is blocked until {@code resultCallback} is invoked. If the lookup fails, send an empty
+     * result, the same as for a provider that doesn't exist or isn't visible to the caller.
      */
     void getMimeTypeFilterAsync(Uri uri, int userId, RemoteCallback resultCallback) {
-        mService.enforceNotIsolatedCaller("getProviderMimeTypeAsync");
+        try {
+            mService.enforceNotIsolatedCaller("getProviderMimeTypeAsync");
+        } catch (SecurityException e) {
+            Log.w(TAG, "Isolated process can't get the MIME type of a provider", e);
+            resultCallback.sendResult(Bundle.EMPTY);
+            return;
+        }
         final String name = uri.getAuthority();
         final int callingUid = Binder.getCallingUid();
         final int callingPid = Binder.getCallingPid();
         final int safeUserId = mService.mUserController.unsafeConvertIncomingUser(userId);
         final long ident = canClearIdentity(callingPid, callingUid, safeUserId)
                 ? Binder.clearCallingIdentity() : 0;
-        final ContentProviderHolder holder;
+        ContentProviderHolder holder = null;
         try {
             holder = getContentProviderExternalUnchecked(
                     name, null /* token */, callingUid, callingPid, "*getmimetype*", safeUserId);
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Failed to look up provider " + name + " for uid " + callingUid, e);
         } finally {
             if (ident != 0) {
                 Binder.restoreCallingIdentity(ident);
