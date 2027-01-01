@@ -88,6 +88,7 @@ import android.graphics.drawable.Icon;
 import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
 import android.os.AsyncTask;
+import android.os.BadParcelableException;
 import android.os.Binder;
 import android.os.Build;
 import android.os.Bundle;
@@ -1580,7 +1581,7 @@ public class RemoteViews implements Parcelable, Filter {
         }
 
         RemoteCollectionCache(Parcel in) {
-            int cacheSize = in.readInt();
+            int cacheSize = readCount(in, /* minElementSize= */ Integer.BYTES);
             HierarchyRootData currentRootData = new HierarchyRootData(mImageCache,
                     this,
                     mApplicationInfoCache,
@@ -2516,7 +2517,7 @@ public class RemoteViews implements Parcelable, Filter {
         ImageCache() {}
 
         ImageCache(Parcel source) {
-            int count = source.readInt();
+            int count = readCount(source, /* minElementSize= */ Integer.BYTES);
             for (int i = 0; i < count; i++) {
                 LocalImage image = new LocalImage(source);
                 mEntries.add(image);
@@ -6628,8 +6629,24 @@ public class RemoteViews implements Parcelable, Filter {
         }
     }
 
-    private void readActionsFromParcel(Parcel parcel, int depth) {
+    /**
+     * Reads the number of elements that follow in the parcel. Parcels can come from any app, so
+     * this rejects numbers that the rest of the parcel has no room for, before anything is
+     * allocated for them.
+     *
+     * @param minElementSize the smallest number of bytes that one element takes in the parcel
+     * @throws BadParcelableException if the number can't be right
+     */
+    private static int readCount(Parcel parcel, int minElementSize) {
         int count = parcel.readInt();
+        if (count < 0 || count > parcel.dataAvail() / minElementSize) {
+            throw new BadParcelableException("Invalid element count in RemoteViews: " + count);
+        }
+        return count;
+    }
+
+    private void readActionsFromParcel(Parcel parcel, int depth) {
+        int count = readCount(parcel, /* minElementSize= */ Integer.BYTES);
         if (count > 0) {
             mActions = new ArrayList<>(count);
             for (int i = 0; i < count; i++) {
@@ -10189,7 +10206,7 @@ public class RemoteViews implements Parcelable, Filter {
             mHasStableIds = in.readBoolean();
             mViewTypeCount = in.readInt();
             mHasLegacyNullItems = in.readBoolean();
-            int length = in.readInt();
+            int length = readCount(in, /* minElementSize= */ Long.BYTES);
             mIds = new long[length];
             in.readLongArray(mIds);
 

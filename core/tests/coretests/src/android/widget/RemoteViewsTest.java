@@ -63,6 +63,7 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.Icon;
 import android.net.Uri;
 import android.os.AsyncTask;
+import android.os.BadParcelableException;
 import android.os.Binder;
 import android.os.IBinder;
 import android.os.Looper;
@@ -707,6 +708,66 @@ public class RemoteViewsTest {
 
         assertTrue(getParcelSize(parent) < parentSize + childSize);
         assertReadsBackCompletely(parent);
+    }
+
+    @Test
+    public void readFromParcel_invalidActionCount_throwsBadParcelable() {
+        RemoteViews views = new RemoteViews(mPackage, 33);
+        int countPosition = findInt(views, 33) + 3 * Integer.BYTES;
+
+        assertInvalidCountsRejected(views, countPosition);
+    }
+
+    @Test
+    public void readFromParcel_invalidImageCount_throwsBadParcelable() {
+        // The image count follows the mode.
+        assertInvalidCountsRejected(new RemoteViews(mPackage, 33), Integer.BYTES);
+    }
+
+    @Test
+    public void readFromParcel_invalidCollectionItemCount_throwsBadParcelable() {
+        RemoteViews views = new RemoteViews(mPackage, R.layout.remote_views_list);
+        views.setRemoteAdapter(R.id.list, new RemoteViews.RemoteCollectionItems.Builder()
+                .addItem(0, createTextViews("item"))
+                .setViewTypeCount(1234567)
+                .build());
+        // The view type count is followed by a boolean and then the item count.
+        int countPosition = findInt(views, 1234567) + 2 * Integer.BYTES;
+
+        assertInvalidCountsRejected(views, countPosition);
+    }
+
+    private static int findInt(RemoteViews views, int value) {
+        Parcel p = Parcel.obtain();
+        try {
+            views.writeToParcel(p, 0);
+            for (int i = p.dataSize() - Integer.BYTES; i >= 0; i -= Integer.BYTES) {
+                p.setDataPosition(i);
+                if (p.readInt() == value) {
+                    return i;
+                }
+            }
+            throw new AssertionError(value + " not found");
+        } finally {
+            p.recycle();
+        }
+    }
+
+    private static void assertInvalidCountsRejected(RemoteViews views, int countPosition) {
+        for (int count : new int[] {-1, 100_000, Integer.MAX_VALUE}) {
+            Parcel p = Parcel.obtain();
+            try {
+                views.writeToParcel(p, 0);
+                p.setDataPosition(countPosition);
+                p.writeInt(count);
+                p.setDataPosition(0);
+
+                assertThrows(BadParcelableException.class,
+                        () -> RemoteViews.CREATOR.createFromParcel(p));
+            } finally {
+                p.recycle();
+            }
+        }
     }
 
     private RemoteViews createTextViews(String text) {
