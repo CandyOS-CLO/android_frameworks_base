@@ -649,6 +649,99 @@ public class RemoteViewsTest {
         parcelAndRecreate(views);
     }
 
+    @Test
+    public void parcel_viewAddedToParent_canBeReadOnItsOwn() {
+        RemoteViews child = createTextViews("child");
+        child.setImageViewBitmap(R.id.image, Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888));
+        new RemoteViews(mPackage, R.layout.remote_view_host).addView(R.id.container, child);
+
+        assertReadsBackCompletely(child);
+    }
+
+    @Test
+    public void parcel_viewWithNestedViewsAddedToParent_canBeReadOnItsOwn() {
+        RemoteViews middle = new RemoteViews(mPackage, R.layout.remote_view_host);
+        middle.addView(R.id.container, createTextViews("child"));
+        new RemoteViews(mPackage, R.layout.remote_view_host).addView(R.id.container, middle);
+
+        assertReadsBackCompletely(middle);
+    }
+
+    @Test
+    public void parcel_orientationAndSizedViews_canBeReadOnTheirOwn() {
+        RemoteViews landscape = createTextViews("landscape");
+        RemoteViews portrait = createTextViews("portrait");
+        assertReadsBackCompletely(new RemoteViews(landscape, portrait));
+        assertReadsBackCompletely(landscape);
+        assertReadsBackCompletely(portrait);
+
+        RemoteViews small = createTextViews("small");
+        RemoteViews large = createTextViews("large");
+        assertReadsBackCompletely(new RemoteViews(
+                Map.of(new SizeF(50, 50), small, new SizeF(100, 100), large)));
+        assertReadsBackCompletely(small);
+        assertReadsBackCompletely(large);
+    }
+
+    @Test
+    public void parcel_collectionItemsSharedWithAnotherCollection_canBeRead() {
+        RemoteViews first = createTextViews("first");
+        RemoteViews second = createTextViews("second");
+        RemoteViews views = new RemoteViews(mPackage, R.layout.remote_views_list);
+        views.setRemoteAdapter(R.id.list, createCollectionItems(first, second));
+        // Creating another collection marks its first item as a root again.
+        createCollectionItems(first, second);
+
+        assertReadsBackCompletely(views);
+    }
+
+    @Test
+    public void parcel_viewAddedToParent_parentStillWritesApplicationInfoOnce() {
+        RemoteViews child = createTextViews("child");
+        int childSize = getParcelSize(child);
+        RemoteViews parent = new RemoteViews(mPackage, R.layout.remote_view_host);
+        int parentSize = getParcelSize(parent);
+        parent.addView(R.id.container, child);
+
+        assertReadsBackCompletely(child);
+
+        assertTrue(getParcelSize(parent) < parentSize + childSize);
+        assertReadsBackCompletely(parent);
+    }
+
+    private RemoteViews createTextViews(String text) {
+        RemoteViews views = new RemoteViews(mPackage, R.layout.remote_views_test);
+        views.setTextViewText(R.id.text, text);
+        return views;
+    }
+
+    private static RemoteViews.RemoteCollectionItems createCollectionItems(RemoteViews... items) {
+        RemoteViews.RemoteCollectionItems.Builder builder =
+                new RemoteViews.RemoteCollectionItems.Builder();
+        for (int i = 0; i < items.length; i++) {
+            builder.addItem(i, items[i]);
+        }
+        return builder.build();
+    }
+
+    /** Asserts that reading the views consumes the whole parcel and gives the same views. */
+    private void assertReadsBackCompletely(RemoteViews views) {
+        Parcel p = Parcel.obtain();
+        try {
+            views.writeToParcel(p, 0);
+            p.setDataPosition(0);
+
+            RemoteViews recreated = RemoteViews.CREATOR.createFromParcel(p);
+
+            assertEquals(0, p.dataAvail());
+            assertEquals(views.getLayoutId(), recreated.getLayoutId());
+            assertEquals(views.getSequenceNumber(), recreated.getSequenceNumber());
+            assertEquals(getParcelSize(views), getParcelSize(recreated));
+        } finally {
+            p.recycle();
+        }
+    }
+
     private RemoteViews parcelAndRecreate(RemoteViews views) {
         return parcelAndRecreateWithPendingIntentCookie(views, null);
     }

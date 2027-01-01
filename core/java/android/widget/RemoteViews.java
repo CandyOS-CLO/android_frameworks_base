@@ -1646,7 +1646,8 @@ public class RemoteViews implements Parcelable, Filter {
             // updated.
             RemoteViews.this.writeToParcel(sizeTestParcel,
                     /* flags= */ 0,
-                    /* intentsToIgnore= */ idToIntentMapping);
+                    /* intentsToIgnore= */ idToIntentMapping,
+                    /* asRoot= */ true);
             int remainingSize = MAX_SINGLE_PARCEL_SIZE - sizeTestParcel.dataSize();
             sizeTestParcel.recycle();
 
@@ -4243,7 +4244,8 @@ public class RemoteViews implements Parcelable, Filter {
             dest.writeInt(mViewId);
             dest.writeInt(mIndex);
             dest.writeInt(mStableId);
-            mNestedViews.writeToParcel(dest, flags);
+            mNestedViews.writeToParcel(dest, flags, /* intentsToIgnore= */ null,
+                    /* asRoot= */ false);
         }
 
         @Override
@@ -9514,23 +9516,32 @@ public class RemoteViews implements Parcelable, Filter {
 
     @Override
     public void writeToParcel(Parcel dest, int flags) {
-        writeToParcel(dest, flags, /* intentsToIgnore= */ null);
+        // Whoever reads this parcel creates a root RemoteViews, so always write one. mIsRoot can't
+        // be used here, as it stays false once this has been added to another RemoteViews.
+        writeToParcel(dest, flags, /* intentsToIgnore= */ null, /* asRoot= */ true);
     }
 
+    /**
+     * Writes this RemoteViews to a parcel.
+     *
+     * @param asRoot whether to write the caches that are shared by the whole hierarchy. Must be
+     *               true if this is read back on its own, and false if it is read back as part of
+     *               another RemoteViews.
+     */
     private void writeToParcel(Parcel dest, int flags,
-            @Nullable SparseArray<Intent> intentsToIgnore) {
+            @Nullable SparseArray<Intent> intentsToIgnore, boolean asRoot) {
 
         if (!hasMultipleLayouts()) {
             dest.writeInt(MODE_NORMAL);
-            // We only write the bitmap cache if we are the root RemoteViews, as this cache
+            // We only write the bitmap cache if we are writing the root RemoteViews, as this cache
             // is shared by all children.
-            if (mIsRoot) {
+            if (asRoot) {
                 mImageCache.writeImagesToParcel(dest, flags);
                 mApplicationInfoCache.writeToParcel(dest, flags);
                 mCollectionCache.writeToParcel(dest, flags, intentsToIgnore);
             }
             dest.writeInt(mApplicationId);
-            if (mIsRoot || mIdealSize == null) {
+            if (asRoot || mIdealSize == null) {
                 dest.writeInt(0);
             } else {
                 dest.writeInt(1);
@@ -9542,27 +9553,30 @@ public class RemoteViews implements Parcelable, Filter {
             writeActionsToParcel(dest, flags);
         } else if (hasSizedRemoteViews()) {
             dest.writeInt(MODE_HAS_SIZED_REMOTEVIEWS);
-            if (mIsRoot) {
+            if (asRoot) {
                 mImageCache.writeImagesToParcel(dest, flags);
                 mApplicationInfoCache.writeToParcel(dest, flags);
                 mCollectionCache.writeToParcel(dest, flags, intentsToIgnore);
             }
             dest.writeInt(mSizedRemoteViews.size());
             for (RemoteViews view : mSizedRemoteViews) {
-                view.writeToParcel(dest, flags);
+                view.writeToParcel(dest, flags, /* intentsToIgnore= */ null,
+                        /* asRoot= */ false);
             }
         } else {
             dest.writeInt(MODE_HAS_LANDSCAPE_AND_PORTRAIT);
-            // We only write the bitmap cache if we are the root RemoteViews, as this cache
+            // We only write the bitmap cache if we are writing the root RemoteViews, as this cache
             // is shared by all children.
-            if (mIsRoot) {
+            if (asRoot) {
                 mImageCache.writeImagesToParcel(dest, flags);
                 mApplicationInfoCache.writeToParcel(dest, flags);
                 mCollectionCache.writeToParcel(dest, flags, intentsToIgnore);
             }
-            mLandscape.writeToParcel(dest, flags);
+            mLandscape.writeToParcel(dest, flags, /* intentsToIgnore= */ null,
+                    /* asRoot= */ false);
             // Both RemoteViews already share the same package and user
-            mPortrait.writeToParcel(dest, flags);
+            mPortrait.writeToParcel(dest, flags, /* intentsToIgnore= */ null,
+                    /* asRoot= */ false);
         }
         dest.writeInt(mApplyFlags);
         dest.writeLong(mProviderInstanceId);
@@ -10251,19 +10265,13 @@ public class RemoteViews implements Parcelable, Filter {
             // Write whether we parceled as attached or not. This allows cleaner validation and
             // proper error messaging when unparceling later.
             dest.writeBoolean(attached);
-            boolean restoreRoot = false;
-            if (!attached && mViews.length > 0 && !mViews[0].mIsRoot) {
-                // If we're writing unattached, temporarily set the first item as the root so that
-                // the bitmap cache is written to the parcel.
-                restoreRoot = true;
-                mViews[0].mIsRoot = true;
+            for (int i = 0; i < mViews.length; i++) {
+                // If we're writing unattached, write the first item as the root so that the bitmap
+                // cache is written to the parcel.
+                mViews[i].writeToParcel(dest, flags, /* intentsToIgnore= */ null,
+                        /* asRoot= */ !attached && i == 0);
             }
 
-            for (RemoteViews view : mViews) {
-                view.writeToParcel(dest, flags);
-            }
-
-            if (restoreRoot) mViews[0].mIsRoot = false;
             dest.restoreAllowSquashing(prevAllowSquashing);
         }
 
