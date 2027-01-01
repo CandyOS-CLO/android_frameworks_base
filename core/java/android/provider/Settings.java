@@ -14631,6 +14631,14 @@ public final class Settings {
         @Readable
         public static final String DESKTOP_EFFECTS_CAMERA_FRAMING =
                 "desktop-effects-camera-framing";
+
+        /** Strength of background blurs in percent, 20 to 150. The default is 100. */
+        @Hide
+        public static final String BLUR_STRENGTH = "blur_strength";
+
+        /** Style of the Quick Settings tiles, 0 to 3. The default is 0. */
+        @Hide
+        public static final String QS_TILE_STYLE = "qs_tile_style";
     }
 
     /**

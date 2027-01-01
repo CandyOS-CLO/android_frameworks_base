@@ -601,5 +601,7 @@ public class SecureSettingsValidators {
         VALIDATORS.put(Secure.DISPLAY_COLOR_TEMPERATURE, new InclusiveIntegerRangeValidator(3000, 9000));
         VALIDATORS.put(Secure.DISPLAY_COLOR_SATURATION, new InclusiveIntegerRangeValidator(0, 200));
         VALIDATORS.put(Secure.HIDE_DEVELOPER_STATUS, ANY_STRING_VALIDATOR);
+        VALIDATORS.put(Secure.BLUR_STRENGTH, new InclusiveIntegerRangeValidator(20, 150));
+        VALIDATORS.put(Secure.QS_TILE_STYLE, new InclusiveIntegerRangeValidator(0, 3));
     }
 }
