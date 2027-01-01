@@ -68,6 +68,8 @@ import org.mockito.quality.Strictness;
 
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
 
 @SmallTest
 @Presubmit
@@ -342,5 +344,18 @@ public class VoiceInteractionManagerServiceTest {
         // Stale scheduled rebind for impl2 is dropped; active impl remains implB
         assertThat(mServiceStub.getImpl()).isSameInstanceAs(implB);
         assertThat(mServiceStub.getRebindDelayMs()).isEqualTo(0L);
+    }
+
+    @Test
+    public void testCreateImpl_threadWithoutLooper() throws Exception {
+        // Boot phases can run on a thread pool, whose threads have no looper.
+        FutureTask<VoiceInteractionManagerServiceImpl> task = new FutureTask<>(
+                () -> new VoiceInteractionManagerServiceImpl(
+                        mContext, mTestHandler, mServiceStub, USER_ID_0, SERVICE_COMPONENT_A));
+        new Thread(task).start();
+
+        VoiceInteractionManagerServiceImpl impl = task.get(10, TimeUnit.SECONDS);
+
+        assertThat(impl.mDirectActionsHandler.getLooper()).isEqualTo(mTestLooper.getLooper());
     }
 }

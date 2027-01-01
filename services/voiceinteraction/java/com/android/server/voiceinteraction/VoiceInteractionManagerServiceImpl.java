@@ -267,7 +267,8 @@ class VoiceInteractionManagerServiceImpl implements VoiceInteractionSessionConne
             ComponentName service) {
         mContext = context;
         mHandler = handler;
-        mDirectActionsHandler = new Handler(true);
+        // This can run on a boot phase thread, which has no looper of its own.
+        mDirectActionsHandler = Handler.createAsync(handler.getLooper());
         mServiceStub = stub;
         mUser = userHandle;
         mComponent = service;
