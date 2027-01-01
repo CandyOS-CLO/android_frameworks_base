@@ -16,6 +16,7 @@
 
 package com.android.systemui.screenrecord.service
 
+import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -39,10 +40,13 @@ class ActivityStartingReceiver : BroadcastReceiver() {
         if (Log.isLoggable(TAG, Log.DEBUG)) {
             Log.d(TAG, "Received event in user=${context.userId}, action=${intent.action}")
         }
-        context.startActivity(
-            intent.getParcelableExtra(EXTRA_INTENT, Intent::class.java),
-            optionsBundle,
-        )
+        val target = intent.getParcelableExtra(EXTRA_INTENT, Intent::class.java) ?: return
+        try {
+            context.startActivity(target, optionsBundle)
+        } catch (e: ActivityNotFoundException) {
+            // The editor can disappear after the button was shown.
+            Log.w(TAG, "No activity available for " + target.action)
+        }
     }
 
     companion object {

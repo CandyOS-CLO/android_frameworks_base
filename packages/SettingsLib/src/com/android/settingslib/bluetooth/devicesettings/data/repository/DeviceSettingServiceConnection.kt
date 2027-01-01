@@ -214,6 +214,10 @@ class DeviceSettingServiceConnection(
                 },
                 options,
             )
+        } catch (e: SecurityException) {
+            // Device-specific controls are optional when the provider denies access.
+            Log.w(TAG, "Device settings provider denied config access", e)
+            continuation.resume(null)
         } catch (e: RemoteException) {
             Log.i(TAG, "Fail to get config", e)
             continuation.resume(null)

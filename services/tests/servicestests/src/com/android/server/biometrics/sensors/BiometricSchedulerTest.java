@@ -931,6 +931,32 @@ public class BiometricSchedulerTest {
     }
 
     @Test
+    public void testFailedStartUser_abortsPendingAndAllowsNewRequest() {
+        mCurrentUserId = UserHandle.USER_NULL;
+        mStartOperationsFinish = false;
+        final BaseClientMonitor blocked = createBaseClientMonitor();
+        when(blocked.getTargetUserId()).thenReturn(5);
+        mScheduler.scheduleClientMonitor(blocked);
+        waitForIdle();
+        final TestStartUserClient start =
+                (TestStartUserClient) mScheduler.mCurrentOperation.getClientMonitor();
+        start.mCallback.onClientFinished(start, false);
+        waitForIdle();
+
+        assertThat(mStartUserClientCount).isEqualTo(1);
+        assertThat(mScheduler.mPendingOperations).isEmpty();
+        assertThat(mScheduler.mCurrentOperation).isNull();
+        verify(blocked, never()).start(any());
+
+        mStartOperationsFinish = true;
+        final BaseClientMonitor retry = createBaseClientMonitor();
+        when(retry.getTargetUserId()).thenReturn(5);
+        mScheduler.scheduleClientMonitor(retry);
+        waitForIdle();
+        verify(retry).start(any());
+    }
+
+    @Test
     public void testScheduleOperation_whenNoUser_notStarted_andReset() {
         mCurrentUserId = UserHandle.USER_NULL;
         mStartOperationsFinish = false;

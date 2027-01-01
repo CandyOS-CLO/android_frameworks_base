@@ -17,9 +17,12 @@
 package com.android.systemui.inputmethod.ui.viewmodel
 
 import android.annotation.IntRange
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.os.UserHandle
+import android.provider.Settings
+import android.util.Log
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -211,15 +214,37 @@ constructor(
         val hasButton =
             settingsIntent != null && !isScreenLocked && interactor.shouldShowSettingsButton(userId)
         if (hasButton) {
-            settingsIntent.setFlags(
-                Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-            )
             settingsButtonAction.value = {
-                context.startActivityAsUser(settingsIntent, UserHandle.of(userId))
+                val user = UserHandle.of(userId)
+                // A keyboard can be updated or disabled while the menu is open.
+                if (!startSettings(Intent(settingsIntent), user)) {
+                    startSettings(
+                        Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)
+                            .setPackage("com.android.settings"),
+                        user,
+                    )
+                }
             }
         } else {
             settingsButtonAction.value = null
         }
+    }
+
+    private fun startSettings(intent: Intent, user: UserHandle): Boolean {
+        try {
+            context.startActivityAsUser(
+                intent.setFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                ),
+                user,
+            )
+            return true
+        } catch (_: ActivityNotFoundException) {
+            Log.w(TAG, "Keyboard settings activity unavailable")
+        } catch (_: SecurityException) {
+            Log.w(TAG, "Keyboard settings launch denied")
+        }
+        return false
     }
 
     /**

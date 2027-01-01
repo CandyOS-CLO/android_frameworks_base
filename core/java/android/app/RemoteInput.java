@@ -373,7 +373,7 @@ public final class RemoteInput implements Parcelable {
         mFlags = in.readInt();
         mEditChoicesBeforeSending = in.readInt();
         mExtras = in.readBundle();
-        mAllowedDataTypes = (ArraySet<String>) in.readArraySet(null);
+        mAllowedDataTypes = in.readArraySet(null, String.class);
     }
 
     /**

@@ -281,16 +281,12 @@ public class RingtonePlayer implements CoreStartable {
                         + " to uri=" + uri
                         + " content associated with userID=" + uriUserId
                         + ", current userID=" + callerUserId;
-                if (android.media.audio.Flags.ringtoneUserUriCheck()) {
-                    if (clientToken != null) {
-                        // this client is accessing URIs it shouldn't access, stop it (which also
-                        // removes it from mClients in the outer class)
-                        stop(clientToken);
-                    }
-                    throw new SecurityException(errorMessage);
-                } else {
-                    Log.e(TAG, errorMessage, new Exception());
+                if (clientToken != null) {
+                    // this client is accessing URIs it shouldn't access, stop it (which also
+                    // removes it from mClients in the outer class)
+                    stop(clientToken);
                 }
+                throw new SecurityException(errorMessage);
             }
         }
     };

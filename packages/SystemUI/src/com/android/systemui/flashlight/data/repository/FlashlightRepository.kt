@@ -114,7 +114,8 @@ constructor(
 
     private val flashlightInfo = MutableStateFlow<FlashlightInfo>(FlashlightInfo.NotSupported)
 
-    private var canAttemptReconnect = AtomicBoolean(true)
+    private val canAttemptReconnect = AtomicBoolean(true)
+    private var reconnectCooldown = 2.seconds
 
     private var _deviceSupportsFlashlight = false
 
@@ -169,19 +170,17 @@ constructor(
                     }
                     foundCamera
                 } else {
-                    logger.d(
-                        "Need to wait for ${RECONNECT_COOLDOWN.inWholeSeconds} seconds from" +
-                            " last attempt before trying to reconnect."
-                    )
+                    logger.d("Flashlight reconnect is cooling down")
                     false
                 }
             }
         }
 
-    /** Prevent reconnect attempts until [RECONNECT_COOLDOWN] later. */
+    /** Retry quickly during camera startup, then throttle repeated failures. */
     private fun updateReconnect() {
         bgScope.launch {
-            delay(RECONNECT_COOLDOWN)
+            delay(reconnectCooldown)
+            reconnectCooldown = (reconnectCooldown * 2).coerceAtMost(30.seconds)
             canAttemptReconnect.set(true)
         }
     }
@@ -455,7 +454,6 @@ constructor(
 
     private companion object {
         private const val BASE_TORCH_LEVEL = 1
-        private val RECONNECT_COOLDOWN = 30.seconds
         private val RECONNECT_TIMEOUT = 2.seconds
     }
 }

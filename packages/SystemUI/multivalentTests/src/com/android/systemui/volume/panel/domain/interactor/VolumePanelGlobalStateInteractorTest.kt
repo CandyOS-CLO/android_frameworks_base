@@ -21,6 +21,8 @@ import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.authentication.data.repository.fakeAuthenticationRepository
 import com.android.systemui.authentication.shared.model.AuthenticationMethodModel
+import com.android.systemui.flags.DisableSceneContainer
+import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.keyguard.data.repository.fakeKeyguardRepository
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
@@ -53,6 +55,7 @@ class VolumePanelGlobalStateInteractorTest : SysuiTestCase() {
     }
 
     @Test
+    @EnableSceneContainer
     fun changeVisibility_changesVisibility() = kosmos.runTest {
         setDeviceEntered(true)
 
@@ -64,6 +67,7 @@ class VolumePanelGlobalStateInteractorTest : SysuiTestCase() {
     }
 
     @Test
+    @EnableSceneContainer
     fun setVisible_noOpWhenDeviceNotEntered() = kosmos.runTest {
         setDeviceEntered(false)
 
@@ -72,6 +76,7 @@ class VolumePanelGlobalStateInteractorTest : SysuiTestCase() {
     }
 
     @Test
+    @EnableSceneContainer
     fun globalState_becomesInvisibleWhenDeviceNotEntered() = kosmos.runTest {
         setDeviceEntered(true)
 
@@ -79,6 +84,34 @@ class VolumePanelGlobalStateInteractorTest : SysuiTestCase() {
         assertThat(underTest.globalState.value.isVisible).isTrue()
 
         setDeviceEntered(false)
+        assertThat(underTest.globalState.value.isVisible).isFalse()
+    }
+
+    @Test
+    @DisableSceneContainer
+    fun legacyMode_cancelThenRetry_showsPanelOnlyAfterDismissal() = kosmos.runTest {
+        var cancel: Runnable? = null
+        whenever(activityStarter.dismissKeyguardThenExecute(any(), any(), anyBoolean()))
+            .then { cancel = it.getArgument<Runnable>(1) }
+            .then { (it.arguments[0] as ActivityStarter.OnDismissAction).onDismiss() }
+
+        underTest.setVisible(true)
+        assertThat(underTest.globalState.value.isVisible).isFalse()
+        checkNotNull(cancel).run()
+        assertThat(underTest.globalState.value.isVisible).isFalse()
+
+        underTest.setVisible(true)
+        assertThat(underTest.globalState.value.isVisible).isTrue()
+    }
+
+    @Test
+    @DisableSceneContainer
+    fun legacyMode_relockHidesPanel() = kosmos.runTest {
+        fakeKeyguardRepository.setKeyguardShowing(false)
+        underTest.setVisible(true)
+        assertThat(underTest.globalState.value.isVisible).isTrue()
+
+        fakeKeyguardRepository.setKeyguardShowing(true)
         assertThat(underTest.globalState.value.isVisible).isFalse()
     }
 

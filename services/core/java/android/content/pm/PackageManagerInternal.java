@@ -1740,4 +1740,11 @@ public abstract class PackageManagerInternal {
      * Returns whether the given UID is a registered app store.
      */
     public abstract boolean isUidRegisteredAppStore(int uid);
+
+    /**
+     * Logs process start information (including base APK hash) to the security log.
+     */
+    public abstract void logAppProcessStartIfNeeded(@NonNull String packageName,
+            @NonNull String processName, int uid, @Nullable String seinfo, @Nullable String apkFile,
+            int pid);
 }

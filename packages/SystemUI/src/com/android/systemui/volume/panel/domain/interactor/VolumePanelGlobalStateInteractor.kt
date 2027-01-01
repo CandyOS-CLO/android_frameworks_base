@@ -19,7 +19,9 @@ package com.android.systemui.volume.panel.domain.interactor
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
+import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
 import com.android.systemui.plugins.ActivityStarter
+import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.volume.panel.data.repository.VolumePanelGlobalStateRepository
 import com.android.systemui.volume.panel.shared.model.VolumePanelGlobalState
 import com.android.systemui.volume.panel.shared.model.VolumePanelGlobalStateChangedSource
@@ -28,6 +30,7 @@ import kotlin.coroutines.resume
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onEach
@@ -40,6 +43,7 @@ class VolumePanelGlobalStateInteractor
 constructor(
     @param:Application private val coroutineScope: CoroutineScope,
     private val deviceEntryInteractor: DeviceEntryInteractor,
+    keyguardInteractor: KeyguardInteractor,
     private val repository: VolumePanelGlobalStateRepository,
     private val activityStarter: ActivityStarter,
 ) {
@@ -55,17 +59,29 @@ constructor(
             .stateIn(coroutineScope, SharingStarted.Eagerly, VolumePanelGlobalState(false))
 
     init {
-        deviceEntryInteractor.isDeviceEntered
-            .onEach { isDeviceEntered ->
-                if (!isDeviceEntered) {
-                    setVisible(false, VolumePanelGlobalStateChangedSource.DEVICE_LOCKED)
+        if (SceneContainerFlag.isEnabled) {
+            deviceEntryInteractor.isDeviceEntered
+                .onEach { isDeviceEntered ->
+                    if (!isDeviceEntered) {
+                        setVisible(false, VolumePanelGlobalStateChangedSource.DEVICE_LOCKED)
+                    }
                 }
-            }
-            .launchIn(coroutineScope)
+                .launchIn(coroutineScope)
+        } else {
+            // An initially locked device can still open the panel after awaitKeyguard().
+            keyguardInteractor.isKeyguardShowing
+                .drop(1)
+                .onEach { showing -> if (showing) setVisible(false, VolumePanelGlobalStateChangedSource.DEVICE_LOCKED) }
+                .launchIn(coroutineScope)
+        }
     }
 
     fun setVisible(isVisible: Boolean, source: VolumePanelGlobalStateChangedSource) {
-        if (isVisible && !deviceEntryInteractor.isDeviceEntered.value) {
+        if (
+            isVisible &&
+                SceneContainerFlag.isEnabled &&
+                !deviceEntryInteractor.isDeviceEntered.value
+        ) {
             return
         }
         repository.updateVolumePanelState(source) { it.copy(isVisible = isVisible) }
@@ -80,7 +96,11 @@ constructor(
                     }
                     false
                 },
-                /* cancel = */ {},
+                /* cancel = */ {
+                    if (continuation.isActive) {
+                        setVisible(false, VolumePanelGlobalStateChangedSource.DEVICE_LOCKED)
+                    }
+                },
                 /* afterKeyguardGone = */ true,
             )
         }

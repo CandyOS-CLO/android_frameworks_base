@@ -36,6 +36,7 @@ import android.os.Handler;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.service.quicksettings.IQSTileService;
+import android.service.quicksettings.Tile;
 import android.testing.TestableLooper;
 import android.testing.TestableLooper.RunWithLooper;
 
@@ -220,6 +221,28 @@ public class TileServicesTest extends SysuiTestCase {
         mTestableLooper.processAllMessages();
         verify(manager).setBindRequested(true);
         verify(manager).onStartListeningFromRequest();
+    }
+
+    @Test
+    public void missingServiceInfo_rejectsTileUntilServiceReturns() throws RemoteException {
+        CustomTile tile = mock(CustomTile.class);
+        when(tile.getComponent()).thenReturn(TEST_COMPONENT);
+        TileServiceManager manager = mTileService.getTileWrapper(tile);
+        when(mPackageManagerAdapter.getServiceInfo(any(ComponentName.class), anyInt(), anyInt()))
+                .thenReturn(null);
+
+        Assert.assertNull(mTileService.getTile(manager.getToken()));
+        verify(tile, never()).getQsTile();
+        mTileService.updateQsTile(new Tile(), manager.getToken());
+        verify(tile, never()).updateTileState(any(), anyInt());
+        mTileService.startActivity(manager.getToken(), mock(PendingIntent.class));
+        verify(tile, never()).startActivityAndCollapse(any());
+
+        when(mPackageManagerAdapter.getServiceInfo(any(ComponentName.class), anyInt(), anyInt()))
+                .thenReturn(mServiceInfo);
+        Tile restored = new Tile();
+        when(tile.getQsTile()).thenReturn(restored);
+        Assert.assertSame(restored, mTileService.getTile(manager.getToken()));
     }
 
     @Test

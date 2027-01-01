@@ -910,4 +910,11 @@ abstract class PackageManagerInternalBase extends PackageManagerInternal {
                 Manifest.permission.INSTALL_PACKAGES_AS_REGISTERED_APP_STORE,
                 uid) == PackageManager.PERMISSION_GRANTED;
     }
+
+    @Override
+    public void logAppProcessStartIfNeeded(@NonNull String packageName,
+            @NonNull String processName, int uid, @Nullable String seinfo, @Nullable String apkFile,
+            int pid) {
+        mService.logAppProcessStartIfNeeded(packageName, processName, uid, seinfo, apkFile, pid);
+    }
 }

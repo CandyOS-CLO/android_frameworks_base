@@ -709,7 +709,7 @@ class FlashlightRepositoryTest : SysuiTestCase() {
         private const val DEFAULT_DEFAULT_LEVEL = 21
         private const val DEFAULT_MAX_LEVEL = 45
         private const val DEFAULT_ID = "ID"
-        private val RECONNECT_COOLDOWN = 30.seconds
+        private val RECONNECT_COOLDOWN = 2.seconds
         private val USER_INFOS =
             listOf(
                 UserInfo(/* id= */ 100, /* name= */ "First user", /* flags= */ 0),

@@ -4372,9 +4372,9 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     private void onImeSwitchButtonClickLocked(int displayId,
             @IMPickerEntryPoint int entryPoint, @NonNull UserData userData) {
         final int userId = userData.mUserId;
-        if (hasMultipleSubtypesForSwitcher(true /* nonAuxOnly */, userId)) {
-            switchToNextInputMethodLocked(false /* onlyCurrentIme */, userData);
-        } else {
+        // The switcher can include auxiliary IMEs that are absent from the rotation list.
+        if (!hasMultipleSubtypesForSwitcher(true /* nonAuxOnly */, userId)
+                || !switchToNextInputMethodLocked(false /* onlyCurrentIme */, userData)) {
             showInputMethodPickerFromSystem(
                     InputMethodManager.SHOW_IM_PICKER_MODE_INCLUDE_AUXILIARY_SUBTYPES,
                     entryPoint, displayId);

@@ -242,6 +242,17 @@ class DeviceSettingRepositoryTest {
     }
 
     @Test
+    fun getDeviceSettingsConfig_accessDenied_returnNull() {
+        testScope.runTest {
+            `when`(configService.getDeviceSettingsConfigWithOptions(any(), any(), any()))
+                .thenThrow(SecurityException("Access denied"))
+
+            assertThat(underTest.getDeviceSettingsConfig(cachedDevice)).isNull()
+            verify(configService).getDeviceSettingsConfigWithOptions(any(), any(), any())
+        }
+    }
+
+    @Test
     fun getDeviceSettingsConfig_bindingServiceFail_returnNull() {
         testScope.runTest {
             setUpConfigService(true, DEVICE_SETTING_CONFIG)
