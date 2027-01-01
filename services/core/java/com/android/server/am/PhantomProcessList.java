@@ -125,13 +125,17 @@ public final class PhantomProcessList {
     @GuardedBy("mLock")
     void lookForPhantomProcessesLocked() {
         mPhantomToAppProcessMap.clear();
+        // Reading cgroup.procs and /proc can be slow, so don't hold mPidsSelfLocked meanwhile.
+        final ArrayList<ProcessRecord> apps = new ArrayList<>();
+        synchronized (mService.mPidsSelfLocked) {
+            for (int i = mService.mPidsSelfLocked.size() - 1; i >= 0; i--) {
+                apps.add(mService.mPidsSelfLocked.valueAt(i));
+            }
+        }
         StrictMode.ThreadPolicy oldPolicy = StrictMode.allowThreadDiskReads();
         try {
-            synchronized (mService.mPidsSelfLocked) {
-                for (int i = mService.mPidsSelfLocked.size() - 1; i >= 0; i--) {
-                    final ProcessRecord app = mService.mPidsSelfLocked.valueAt(i);
-                    lookForPhantomProcessesLocked(app);
-                }
+            for (int i = 0; i < apps.size(); i++) {
+                lookForPhantomProcessesLocked(apps.get(i));
             }
         } finally {
             StrictMode.setThreadPolicy(oldPolicy);
@@ -139,7 +143,7 @@ public final class PhantomProcessList {
     }
 
     @VisibleForTesting
-    @GuardedBy({"mLock", "mService.mPidsSelfLocked"})
+    @GuardedBy("mLock")
     void lookForPhantomProcessesLocked(ProcessRecord app) {
         if (app.appZygote || app.isKilled() || app.isKilledByAm()) {
             // process forked from app zygote doesn't have its own acct entry
@@ -221,11 +225,14 @@ public final class PhantomProcessList {
         return procName;
     }
 
-    @GuardedBy({"mLock", "mService.mPidsSelfLocked"})
+    @GuardedBy("mLock")
     private void addChildPidLocked(final ProcessRecord app, final int pid, final int appPid) {
         if (appPid != pid) {
             // That's something else...
-            final ProcessRecord r = mService.mPidsSelfLocked.get(pid);
+            final ProcessRecord r;
+            synchronized (mService.mPidsSelfLocked) {
+                r = mService.mPidsSelfLocked.get(pid);
+            }
             if (r != null) {
                 // Is this a process forked via app zygote?
                 if (!r.appZygote) {

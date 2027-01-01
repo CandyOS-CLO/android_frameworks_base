@@ -25,6 +25,7 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.spy;
 import static com.android.server.am.PhantomProcessList.CGROUP_FD_CACHE_SIZE;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.atLeastOnce;
@@ -350,6 +351,7 @@ public class AppChildProcessTest {
 
         @Override
         int readCgroupProcs(InputStream input, byte[] buf, int offset, int len) throws IOException {
+            assertPidsNotLocked();
             StringBuffer sb = mInputToData.get(input);
             if (sb == null) {
                 return -1;
@@ -361,7 +363,13 @@ public class AppChildProcessTest {
 
         @Override
         String getProcessName(final int pid) {
+            assertPidsNotLocked();
             return mPidToName.get(pid);
+        }
+
+        /** The real reads can be slow, so they must not run with the lock held. */
+        private void assertPidsNotLocked() {
+            assertFalse(Thread.holdsLock(mAms.mPidsSelfLocked));
         }
 
         void addToProcess(int uid, int pid, int newPid) {
