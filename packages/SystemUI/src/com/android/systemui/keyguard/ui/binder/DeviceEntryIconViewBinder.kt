@@ -50,6 +50,7 @@ import kotlin.math.min
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DisposableHandle
+import kotlinx.coroutines.flow.combine
 
 object DeviceEntryIconViewBinder {
     private const val TAG = "DeviceEntryIconViewBinder"
@@ -308,10 +309,16 @@ object DeviceEntryIconViewBinder {
                         }
 
                         launch("$TAG#windowRootViewBlurInteractor.isBlurCurrentlySupported") {
-                            windowRootViewBlurInteractor.isBlurCurrentlySupported.collect {
-                                isSupported ->
-                                bgView.background?.setVisible(isSupported, false)
-                            }
+                            // An under-display sensor sits right on this view. A blur region there
+                            // shows as a smudged disc while the panel lights the finger, so only
+                            // the tint is drawn.
+                            combine(
+                                    windowRootViewBlurInteractor.isBlurCurrentlySupported,
+                                    viewModel.isUdfpsSupported,
+                                ) { isSupported, isUdfpsSupported ->
+                                    isSupported && !isUdfpsSupported
+                                }
+                                .collect { bgView.background?.setVisible(it, false) }
                         }
 
                         launch("$TAG#bgViewModel.blurDrawableAlpha") {

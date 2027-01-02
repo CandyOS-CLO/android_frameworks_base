@@ -1198,6 +1198,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             mAboveShelfChangedListener.onAboveShelfStateChanged(!wasAboveShelf);
         }
         updateBackgroundTint();
+        setShouldBlurBehind();
     }
 
     /**
@@ -2101,6 +2102,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
             mAboveShelfChangedListener.onAboveShelfStateChanged(!wasAboveShelf);
         }
         updateBackgroundTint();
+        setShouldBlurBehind();
     }
 
     public void setHeadsUpAnimatingAwayListener(Consumer<Boolean> listener) {
@@ -4993,7 +4995,7 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
 
     @Override
     protected boolean shouldBlurBehind() {
-        return super.shouldBlurBehind() && !isInShelf();
+        return super.shouldBlurBehind() && !isInShelf() && !isHeadsUpState();
     }
 
     @Override
@@ -5445,6 +5447,10 @@ public class ExpandableNotificationRow extends ActivatableNotificationView
     protected boolean usesTransparentBackground() {
         // If the parent check determines that the background is opaque, it should be opaque.
         if (!super.usesTransparentBackground()) {
+            return false;
+        }
+        // A pop-up has no blur behind it, see shouldBlurBehind, so it's opaque.
+        if (isHeadsUpState()) {
             return false;
         }
         // If it's a HUN unlocked, or lockscreen with face auth bypass, or is dozing, it should be
