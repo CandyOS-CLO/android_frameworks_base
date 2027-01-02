@@ -14639,6 +14639,22 @@ public final class Settings {
         /** Style of the Quick Settings tiles, 0 to 3. The default is 0. */
         @Hide
         public static final String QS_TILE_STYLE = "qs_tile_style";
+
+        /** How lively system motion feels: 0 calm, 1 fluid, 2 lively. The default is 1. */
+        @Hide
+        public static final String CANDY_MOTION = "candy_motion";
+
+        /** Whether lit surfaces carry the CandyOS glaze. 1 by default. */
+        @Hide
+        public static final String CANDY_GLAZE = "candy_glaze";
+
+        /** Whether dark surfaces sit on true black. 1 by default. */
+        @Hide
+        public static final String CANDY_INK = "candy_ink";
+
+        /** Whether to warn when the battery may not last until the next alarm. 1 by default. */
+        @Hide
+        public static final String CANDY_ALARM_GUARD = "candy_alarm_guard";
     }
 
     /**
