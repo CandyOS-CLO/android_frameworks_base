@@ -25,6 +25,7 @@ import com.android.systemui.back.domain.interactor.BackActionInteractor
 import com.android.systemui.biometrics.BiometricNotificationService
 import com.android.systemui.bluetooth.BroadcastSinkStartable
 import com.android.systemui.bouncer.domain.startable.BouncerStartable
+import com.android.systemui.candy.AlarmGuard
 import com.android.systemui.clipboardoverlay.ClipboardListener
 import com.android.systemui.complication.ComplicationTypesUpdater
 import com.android.systemui.complication.DreamClockTimeComplication
@@ -79,6 +80,12 @@ import dagger.multibindings.IntoMap
 @Deprecated("Do not add things to this file.")
 @Module()
 abstract class SystemUICoreStartableModule {
+    /** Inject into AlarmGuard. */
+    @Binds
+    @IntoMap
+    @ClassKey(AlarmGuard::class)
+    abstract fun bindAlarmGuard(impl: AlarmGuard): CoreStartable
+
     /** Inject into BiometricNotificationService */
     @Binds
     @IntoMap
