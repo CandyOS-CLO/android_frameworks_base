@@ -227,7 +227,7 @@ void android_os_Process_setThreadGroup(JNIEnv* env, jobject clazz, int tid, jint
     }
 
     if ((grp == SP_AUDIO_APP) || (grp == SP_AUDIO_SYS)) {
-        res = set_cpuset_policy(tid, sp);
+        res = set_cpuset_policy(tid, static_cast<SchedPolicy>(grp));
         if (res != NO_ERROR) {
             signalExceptionForGroupError(env, -res, tid);
         }
@@ -354,7 +354,7 @@ void android_os_Process_setCgroupProcsProcessGroup(JNIEnv* env, jobject clazz, i
     }
 
     //set process group for current process
-    android_os_Process_setProcessGroup(env, clazz, pid, grp);
+    setProcessGroupInternal(env, uid, pid, grp);
 
     //find processes in the same cgroup.procs of current uid and pid
     snprintf(pathV1, sizeof(pathV1), "/acct/uid_%d/pid_%d/cgroup.procs", uid, pid);
@@ -423,7 +423,7 @@ void android_os_Process_setCgroupProcsProcessGroup(JNIEnv* env, jobject clazz, i
                     }
                 }
                 //set cgroup of temp_pid follow pid
-                android_os_Process_setProcessGroup(env, clazz, temp_pid, grp);
+                setProcessGroupInternal(env, uid, temp_pid, grp);
             }
         }
         close(fd);
