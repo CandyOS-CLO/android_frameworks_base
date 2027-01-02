@@ -35,6 +35,8 @@ import com.android.systemui.plugins.keyguard.ui.clocks.ClockPickerConfig
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockProvider
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockProviderEventListener
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockSettings
+import com.android.systemui.shared.clocks.candy.CANDY_CLOCK_ID
+import com.android.systemui.shared.clocks.candy.CandyClockController
 import com.android.systemui.shared.clocks.controller.FlexClockController
 import com.android.systemui.shared.clocks.controller.FlexClockController.Companion.buildPresetGroup
 import com.android.systemui.shared.clocks.controller.FlexClockController.Companion.getDefaultAxes
@@ -68,6 +70,7 @@ constructor(
     override fun getClocks(): List<ClockMetadata> {
         return listOf(
             ClockMetadata(DEFAULT_CLOCK_ID),
+            ClockMetadata(CANDY_CLOCK_ID),
             ClockMetadata(FLEX_CLOCK_ID, isDeprecated = true, replacementTarget = DEFAULT_CLOCK_ID),
         )
     }
@@ -79,6 +82,10 @@ constructor(
     ): ClockController {
         if (getClocks().all { it.clockId != settings.clockId }) {
             throw IllegalArgumentException("${settings.clockId} is unsupported by $TAG")
+        }
+
+        if (settings.clockId == CANDY_CLOCK_ID) {
+            return CandyClockController(ctx, resources, settings, timeKeeperFactory())
         }
 
         val buffers = messageBuffers ?: ClockMessageBuffers(ClockLogger.DEFAULT_MESSAGE_BUFFER)
@@ -110,6 +117,15 @@ constructor(
     override fun getClockPickerConfig(settings: ClockSettings): ClockPickerConfig {
         if (getClocks().all { it.clockId != settings.clockId }) {
             throw IllegalArgumentException("${settings.clockId} is unsupported by $TAG")
+        }
+
+        if (settings.clockId == CANDY_CLOCK_ID) {
+            return ClockPickerConfig(
+                CANDY_CLOCK_ID,
+                resources.getString(R.string.clock_candy_name),
+                resources.getString(R.string.clock_candy_description),
+                resources.getDrawable(R.drawable.clock_candy_thumbnail, null),
+            )
         }
 
         val fontAxes = getDefaultAxes(settings).merge(settings.axes)

@@ -22,4 +22,17 @@
 
     <!-- default clock face description [CHAR LIMIT=NONE]-->
     <string name="clock_default_description">Digital default</string>
+
+    <!-- CandyOS clock face name [CHAR LIMIT=NONE]-->
+    <string name="clock_candy_name">Candy</string>
+
+    <!-- CandyOS clock face description [CHAR LIMIT=NONE]-->
+    <string name="clock_candy_description">Stacked digits that thin out to their outline on the always-on display</string>
+
+    <!-- Under the clock when the next alarm is close [CHAR LIMIT=30] -->
+    <string name="clock_candy_alarm">Alarm in <xliff:g id="hours" example="6">%1$d</xliff:g> h <xliff:g id="minutes" example="20">%2$d</xliff:g> min</string>
+    <!-- As clock_candy_alarm, on the full hour [CHAR LIMIT=30] -->
+    <string name="clock_candy_alarm_hours">Alarm in <xliff:g id="hours" example="6">%1$d</xliff:g> h</string>
+    <!-- As clock_candy_alarm, within the hour [CHAR LIMIT=30] -->
+    <string name="clock_candy_alarm_minutes">Alarm in <xliff:g id="minutes" example="20">%1$d</xliff:g> min</string>
 </resources>
