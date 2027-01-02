@@ -332,6 +332,7 @@ abstract class CrossActivityBackAnimation(
         if (gestureProgress < 0.1f) {
             startVelocity = startVelocity.coerceAtLeast(DEFAULT_FLING_VELOCITY)
         }
+        postCommitFlingSpring.setDampingRatio(CandyBackMotion.get(context).flingDampingRatio())
         val flingAnimation =
             SpringAnimation(postCommitFlingScale, SPRING_SCALE)
                 .setStartVelocity(-startVelocity.coerceIn(0f, MAX_FLING_VELOCITY))

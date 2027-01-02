@@ -18,6 +18,7 @@ package com.android.wm.shell.back
 import android.content.Context
 import android.os.Handler
 import android.view.SurfaceControl
+import android.view.animation.Interpolator
 import android.window.BackEvent
 import com.android.wm.shell.R
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
@@ -31,7 +32,7 @@ import kotlin.math.min
 
 /** Class that defines cross-activity animation. */
 class DefaultCrossActivityBackAnimation(
-    context: Context,
+    private val context: Context,
     background: BackAnimationBackground,
     rootTaskDisplayAreaOrganizer: RootTaskDisplayAreaOrganizer,
     handler: Handler,
@@ -63,7 +64,7 @@ class DefaultCrossActivityBackAnimation(
         SurfaceControl.Transaction(),
     )
 
-    private val postCommitInterpolator = Interpolators.EMPHASIZED
+    private var postCommitInterpolator: Interpolator = Interpolators.EMPHASIZED
     private val enteringStartOffset =
         context.resources.getDimension(R.dimen.cross_activity_back_entering_start_offset)
     override val allowEnteringYShift = true
@@ -107,6 +108,8 @@ class DefaultCrossActivityBackAnimation(
         targetEnteringRect.set(backAnimRect)
         targetClosingRect.set(backAnimRect)
         targetClosingRect.offset(currentClosingRect.left + enteringStartOffset, 0f)
+        postCommitInterpolator =
+            CandyBackMotion.get(context).settle(getPostCommitAnimationDuration())
         super.onGestureCommitted(velocity)
     }
 

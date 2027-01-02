@@ -107,7 +107,6 @@ public class CrossTaskBackAnimation extends ShellBackAnimation {
     private final RectF mEnteringCurrentRect = new RectF();
 
     private final PointF mInitialTouchPos = new PointF();
-    private final Interpolator mPostAnimationInterpolator = Interpolators.EMPHASIZED;
     private final Interpolator mProgressInterpolator = Interpolators.BACK_GESTURE;
     private final Interpolator mVerticalMoveInterpolator = new DecelerateInterpolator();
     private final Matrix mTransformMatrix = new Matrix();
@@ -376,7 +375,8 @@ public class CrossTaskBackAnimation extends ShellBackAnimation {
 
         ValueAnimator valueAnimator =
                 ValueAnimator.ofFloat(1f, 0f).setDuration(POST_ANIMATION_DURATION_MS);
-        valueAnimator.setInterpolator(mPostAnimationInterpolator);
+        valueAnimator.setInterpolator(
+                CandyBackMotion.get(mContext).settle(POST_ANIMATION_DURATION_MS));
         valueAnimator.addUpdateListener(animation -> {
             float progress = animation.getAnimatedFraction();
             updatePostCommitEnteringAnimation(progress);
