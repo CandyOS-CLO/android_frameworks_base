@@ -5,7 +5,10 @@
 
 package com.android.compose.candy
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.database.ContentObserver
 import android.net.Uri
 import android.os.Handler
@@ -42,7 +45,8 @@ object CandyLook {
         if (isStarted) return
         isStarted = true
         // Previews and isolated hosts have no application context.
-        val resolver = (context.applicationContext ?: context).contentResolver ?: return
+        val appContext = context.applicationContext ?: context
+        val resolver = appContext.contentResolver ?: return
         val observer =
             object : ContentObserver(Handler(Looper.getMainLooper())) {
                 override fun onChange(selfChange: Boolean, uri: Uri?) = read()
@@ -74,6 +78,14 @@ object CandyLook {
                     UserHandle.USER_ALL,
                 )
             }
+            // The settings belong to a user, and a user switch changes none of them.
+            appContext.registerReceiver(
+                object : BroadcastReceiver() {
+                    override fun onReceive(context: Context, intent: Intent) = observer.read()
+                },
+                IntentFilter(Intent.ACTION_USER_SWITCHED),
+                Context.RECEIVER_NOT_EXPORTED,
+            )
             // The first read happens while composing. A write in the composition's own snapshot
             // would be lost with it.
             Snapshot.global { observer.read() }

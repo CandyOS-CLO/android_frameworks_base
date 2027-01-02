@@ -52,13 +52,14 @@ class BounceableTileViewModel(
     }
 
     /** Kicks the scale away from rest and lets a spring bring it back. Taps in a row add up. */
-    private suspend fun Animatable<Float, AnimationVector1D>.animateBounce(velocity: Float) {
-        animateTo(SCALE_BOUNCE_AT_REST, BounceSpring, initialVelocity = velocity)
+    private suspend fun Animatable<Float, AnimationVector1D>.animateBounce(kick: Float) {
+        animateTo(SCALE_BOUNCE_AT_REST, BounceSpring, (velocity + kick).coerceAtMost(kick * 1.5f))
     }
 
     private companion object {
         val BounceSize = 8.dp
-        val BounceSpring = spring<Float>(dampingRatio = 0.42f, stiffness = 520f)
+        val BounceSpring =
+            spring(dampingRatio = 0.42f, stiffness = 520f, visibilityThreshold = 0.001f)
         const val ICON_BOUNCE_VELOCITY = 3.6f
         const val TEXT_BOUNCE_VELOCITY = 2f
         const val SCALE_BOUNCE_AT_REST = 1f

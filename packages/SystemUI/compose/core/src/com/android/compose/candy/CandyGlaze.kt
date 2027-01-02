@@ -33,7 +33,6 @@ fun Modifier.candyGlaze(shape: Shape, strength: GlazeStrength): Modifier = drawW
     if (!CandyLook.glaze || size.minDimension <= 0f) {
         return@drawWithCache onDrawBehind {}
     }
-    val outline = shape.createOutline(size, layoutDirection, this)
     val sheen =
         Brush.verticalGradient(
             0f to Color.White.copy(alpha = strength.sheen),
@@ -48,6 +47,8 @@ fun Modifier.candyGlaze(shape: Shape, strength: GlazeStrength): Modifier = drawW
     // The container clips the outer half of the stroke.
     val stroke = Stroke(width = 1.5.dp.toPx())
     onDrawBehind {
+        // Made here so that a corner on a spring only redraws, and the gradients are kept.
+        val outline = shape.createOutline(size, layoutDirection, this)
         drawOutline(outline, sheen)
         drawOutline(outline, edge, style = stroke)
     }

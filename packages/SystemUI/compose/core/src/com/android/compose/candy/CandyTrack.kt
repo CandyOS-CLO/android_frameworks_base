@@ -33,7 +33,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 
 /**
  * A slider track filled like a jar of syrup.
@@ -59,7 +59,14 @@ fun CandyTrack(
     val trailing = remember { Animatable(fraction()) }
     LaunchedEffect(trailing) {
         snapshotFlow { currentFraction() }
-            .collectLatest { trailing.animateTo(it, SloshSpring) }
+            .collect {
+                if (CandyLook.motion == CandyLook.MOTION_CALM) {
+                    trailing.snapTo(it)
+                } else {
+                    // Each run takes over the speed of the one it replaces.
+                    launch { trailing.animateTo(it, SloshSpring) }
+                }
+            }
     }
     val isFocused by interactionSource.collectIsFocusedAsState()
     val focusColor = MaterialTheme.colorScheme.secondary
@@ -144,7 +151,8 @@ private fun Path.fillTo(level: Float, slosh: Float, size: Size, isVertical: Bool
     close()
 }
 
-private val SloshSpring = spring<Float>(dampingRatio = 0.38f, stiffness = 260f)
+private val SloshSpring =
+    spring(dampingRatio = 0.38f, stiffness = 260f, visibilityThreshold = 0.001f)
 
 /** The furthest the surface bulges, as a part of the track's breadth. */
 private const val MAX_SLOSH = 0.3f

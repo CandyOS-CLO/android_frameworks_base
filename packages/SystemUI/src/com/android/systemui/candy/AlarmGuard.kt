@@ -47,6 +47,7 @@ constructor(
 ) : CoreStartable {
     // All of these are only used on bgExecutor.
     private var isPluggedIn = true
+    private var lastLevel = -1
     private var nextAlarmMillis = 0L
     private var warnedAlarmMillis = 0L
 
@@ -59,6 +60,9 @@ constructor(
                     charging: Boolean,
                 ) {
                     bgExecutor.execute {
+                        // The battery also reports its temperature and voltage this way.
+                        if (level == lastLevel && pluggedIn == isPluggedIn) return@execute
+                        lastLevel = level
                         isPluggedIn = pluggedIn
                         check()
                     }
