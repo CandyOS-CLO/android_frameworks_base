@@ -18,10 +18,13 @@ package com.android.systemui.qs.panels.ui.viewmodel
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.spring
 import androidx.compose.ui.unit.dp
 import com.android.compose.animation.Bounceable
 import com.android.compose.animation.BounceableImpl
+import com.android.compose.candy.CandyLook
 
 class BounceableTileViewModel(
     private val containerBounceable: BounceableImpl = BounceableImpl(BounceSize)
@@ -44,15 +47,32 @@ class BounceableTileViewModel(
     }
 
     private suspend fun animateIconBounce() {
-        animatableIconBounceScale.animateBounce(ICON_BOUNCE_VELOCITY)
+        animatableIconBounceScale.animateBounce(ICON_BOUNCE_VELOCITY, ICON_BOUNCE_SCALE)
     }
 
     private suspend fun animateTextBounce() {
-        animatableTextBounceScale.animateBounce(TEXT_BOUNCE_VELOCITY)
+        animatableTextBounceScale.animateBounce(TEXT_BOUNCE_VELOCITY, TEXT_BOUNCE_SCALE)
     }
 
-    /** Kicks the scale away from rest and lets a spring bring it back. Taps in a row add up. */
-    private suspend fun Animatable<Float, AnimationVector1D>.animateBounce(kick: Float) {
+    /**
+     * Kicks the scale away from rest and lets a spring bring it back. Taps in a row add up. The
+     * stock look goes to [stockPeak] and back on a fixed time instead.
+     */
+    private suspend fun Animatable<Float, AnimationVector1D>.animateBounce(
+        kick: Float,
+        stockPeak: Float,
+    ) {
+        if (CandyLook.isStock) {
+            animateTo(
+                SCALE_BOUNCE_AT_REST,
+                keyframes {
+                    durationMillis = BOUNCE_DURATION_MILLIS
+                    stockPeak at BOUNCE_DURATION_MILLIS / 2 using BounceStartEasing
+                    SCALE_BOUNCE_AT_REST at BOUNCE_DURATION_MILLIS using BounceEndEasing
+                },
+            )
+            return
+        }
         animateTo(SCALE_BOUNCE_AT_REST, BounceSpring, (velocity + kick).coerceAtMost(kick * 1.5f))
     }
 
@@ -63,5 +83,12 @@ class BounceableTileViewModel(
         const val ICON_BOUNCE_VELOCITY = 3.6f
         const val TEXT_BOUNCE_VELOCITY = 2f
         const val SCALE_BOUNCE_AT_REST = 1f
+
+        // The stock look.
+        val BounceStartEasing = CubicBezierEasing(.05f, 0f, 0f, 1f)
+        val BounceEndEasing = CubicBezierEasing(1f, 0f, .95f, 1f)
+        const val ICON_BOUNCE_SCALE = 1.1f
+        const val TEXT_BOUNCE_SCALE = 1.06f
+        const val BOUNCE_DURATION_MILLIS = 167 * 2
     }
 }

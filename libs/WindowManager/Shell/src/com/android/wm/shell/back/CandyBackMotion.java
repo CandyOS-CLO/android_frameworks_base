@@ -16,10 +16,14 @@
 
 package com.android.wm.shell.back;
 
+import android.content.ContentResolver;
 import android.content.Context;
 import android.os.UserHandle;
 import android.provider.Settings;
 import android.view.animation.Interpolator;
+
+import com.android.internal.dynamicanimation.animation.SpringForce;
+import com.android.wm.shell.shared.animation.Interpolators;
 
 /**
  * How a back gesture finishes once the finger lifts, by the CandyOS motion setting.
@@ -31,6 +35,8 @@ final class CandyBackMotion {
     private static final int CALM = 0;
     private static final int FLUID = 1;
     private static final int LIVELY = 2;
+    /** Not a motion setting: the look is stock Android, see Settings.Secure.CANDY_LOOK. */
+    private static final int STOCK = -1;
 
     /** How far the spring must decay in one run. A shorter run gets a stiffer spring. */
     private static final double MIN_DECAY = 7;
@@ -42,8 +48,11 @@ final class CandyBackMotion {
     }
 
     static CandyBackMotion get(Context context) {
-        return new CandyBackMotion(Settings.Secure.getIntForUser(context.getContentResolver(),
-                Settings.Secure.CANDY_MOTION, FLUID, UserHandle.USER_CURRENT));
+        final ContentResolver resolver = context.getContentResolver();
+        final boolean isStock = Settings.Secure.getIntForUser(
+                resolver, Settings.Secure.CANDY_LOOK, 0, UserHandle.USER_CURRENT) == 1;
+        return new CandyBackMotion(isStock ? STOCK : Settings.Secure.getIntForUser(
+                resolver, Settings.Secure.CANDY_MOTION, FLUID, UserHandle.USER_CURRENT));
     }
 
     /**
@@ -51,6 +60,9 @@ final class CandyBackMotion {
      * overshoot, which would show what is behind the window past its edge.
      */
     Interpolator settle(long durationMs) {
+        if (mMotion == STOCK) {
+            return Interpolators.EMPHASIZED;
+        }
         final double stiffness = switch (mMotion) {
             case CALM -> 300;
             case LIVELY -> 460;
@@ -77,6 +89,7 @@ final class CandyBackMotion {
         return switch (mMotion) {
             case CALM -> 1f;
             case LIVELY -> 0.6f;
+            case STOCK -> SpringForce.DAMPING_RATIO_LOW_BOUNCY;
             default -> 0.75f;
         };
     }

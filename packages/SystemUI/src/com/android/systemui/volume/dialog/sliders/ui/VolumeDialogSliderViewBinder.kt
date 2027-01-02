@@ -34,8 +34,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.android.compose.candy.CandyLook
 import com.android.compose.theme.PlatformTheme
 import com.android.systemui.common.ui.compose.Icon
 import com.android.systemui.haptics.slider.SliderHapticFeedbackFilter
@@ -190,12 +192,24 @@ private fun VolumeDialogSlider(
                 },
                 trackSize = dimensions.trackSize,
                 trackCornerSize = dimensions.trackCornerSize,
-                thumbTrackGapSize = 0.dp,
-                syrupInteractionSource = interactionSource,
+                thumbTrackGapSize = dimensions.thumbTrackGapSize,
+                syrupInteractionSource = interactionSource.takeUnless { CandyLook.isStock },
             )
         },
-        // The surface of the syrup is the thumb.
-        thumb = { _, _ -> Spacer(Modifier.size(0.dp)) },
+        thumb = { sliderState, interactions ->
+            if (CandyLook.isStock) {
+                SliderDefaults.Thumb(
+                    sliderState = sliderState,
+                    interactionSource = interactions,
+                    enabled = !sliderStateModel.isDisabled,
+                    colors = colors,
+                    thumbSize = dimensions.thumbSize,
+                )
+            } else {
+                // The surface of the syrup is the thumb.
+                Spacer(Modifier.size(0.dp))
+            }
+        },
         accessibilityParams = AccessibilityParams(contentDescription = sliderStateModel.label),
         modifier =
             modifier.pointerInput(Unit) {
@@ -215,20 +229,46 @@ data class VolumeSliderDimensions(
     val iconSize: Dp,
     val trackSize: Dp,
     val trackCornerSize: Dp,
+    val thumbTrackGapSize: Dp = 0.dp,
+    val thumbSize: DpSize = DpSize.Zero,
 ) {
     companion object {
-        val Vertical =
+        val Vertical: VolumeSliderDimensions
+            get() = if (CandyLook.isStock) StockVertical else CandyVertical
+
+        val Horizontal: VolumeSliderDimensions
+            get() = if (CandyLook.isStock) StockHorizontal else CandyHorizontal
+
+        private val CandyVertical =
             VolumeSliderDimensions(
                 iconSize = 22.dp,
                 trackSize = 52.dp,
                 trackCornerSize = 24.dp,
             )
 
-        val Horizontal =
+        private val CandyHorizontal =
             VolumeSliderDimensions(
                 iconSize = 24.dp,
                 trackSize = 40.dp,
                 trackCornerSize = 20.dp,
+            )
+
+        private val StockVertical =
+            VolumeSliderDimensions(
+                iconSize = 20.dp,
+                trackSize = 40.dp,
+                trackCornerSize = 12.dp,
+                thumbTrackGapSize = 6.dp,
+                thumbSize = DpSize(52.dp, 4.dp),
+            )
+
+        private val StockHorizontal =
+            VolumeSliderDimensions(
+                iconSize = 24.dp,
+                trackSize = 32.dp,
+                trackCornerSize = 12.dp,
+                thumbTrackGapSize = 6.dp,
+                thumbSize = DpSize(3.dp, 40.dp),
             )
     }
 }

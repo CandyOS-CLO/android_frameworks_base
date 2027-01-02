@@ -14704,6 +14704,13 @@ public final class Settings {
         @Hide
         public static final String QS_TILE_STYLE = "qs_tile_style";
 
+        /**
+         * The look of the whole system: 0 CandyOS, 1 stock Material 3 Expressive. The default is 0.
+         * On stock, {@link #CANDY_MOTION}, {@link #CANDY_GLAZE} and {@link #CANDY_INK} do nothing.
+         */
+        @Hide
+        public static final String CANDY_LOOK = "candy_look";
+
         /** How lively system motion feels: 0 calm, 1 fluid, 2 lively. The default is 1. */
         @Hide
         public static final String CANDY_MOTION = "candy_motion";

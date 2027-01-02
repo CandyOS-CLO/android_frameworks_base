@@ -34,6 +34,7 @@ import androidx.dynamicanimation.animation.SpringAnimation
 import androidx.dynamicanimation.animation.SpringForce
 import com.android.app.tracing.coroutines.launchInTraced
 import com.android.app.tracing.coroutines.launchTraced
+import com.android.compose.candy.CandyLook
 import com.android.systemui.Flags
 import com.android.systemui.common.ui.view.onApplyWindowInsets
 import com.android.systemui.common.ui.view.updateMargin
@@ -62,6 +63,8 @@ import kotlinx.coroutines.flow.scan
 
 private const val SPRING_STIFFNESS = 520f
 private const val SPRING_DAMPING_RATIO = 0.8f
+private const val STOCK_SPRING_STIFFNESS = 700f
+private const val STOCK_SPRING_DAMPING_RATIO = 0.9f
 
 private const val FRACTION_HIDE = 0f
 private const val FRACTION_SHOW = 1f
@@ -231,8 +234,13 @@ constructor(
             SpringAnimation(animationValueHolder)
                 .setSpring(
                     SpringForce()
-                        .setStiffness(SPRING_STIFFNESS)
-                        .setDampingRatio(SPRING_DAMPING_RATIO)
+                        .setStiffness(
+                            if (CandyLook.isStock) STOCK_SPRING_STIFFNESS else SPRING_STIFFNESS
+                        )
+                        .setDampingRatio(
+                            if (CandyLook.isStock) STOCK_SPRING_DAMPING_RATIO
+                            else SPRING_DAMPING_RATIO
+                        )
                 )
                 .setMinimumVisibleChange(ANIMATION_MINIMUM_VISIBLE_CHANGE)
                 .addUpdateListener { _, value, _ -> view.applyAnimationProgress(value, isLeft) }

@@ -26,8 +26,13 @@ object CandyShapes {
     /** The corners that pinch in on a twisted surface. */
     val TwistPinch = 14.dp
 
-    /** The corner scale for cards, dialogs and sheets. */
-    val Scale =
+    /** The corner scale for cards, dialogs and sheets, for the look that the user picked. */
+    val scale: Shapes
+        get() = if (CandyLook.isStock) StockScale else CandyScale
+
+    private val StockScale = Shapes()
+
+    private val CandyScale =
         Shapes(
             extraSmall = RoundedCornerShape(8.dp),
             small = RoundedCornerShape(12.dp),

@@ -25,7 +25,9 @@ import android.service.quicksettings.Tile.STATE_ACTIVE
 import android.service.quicksettings.Tile.STATE_INACTIVE
 import androidx.annotation.VisibleForTesting
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -74,6 +76,7 @@ import com.android.compose.animation.Expandable
 import com.android.compose.animation.bounceable
 import com.android.compose.animation.rememberExpandableController
 import com.android.compose.animation.scene.ContentScope
+import com.android.compose.candy.CandyLook
 import com.android.compose.candy.CandyShapes
 import com.android.compose.candy.GlazeStrength
 import com.android.compose.candy.candyGlaze
@@ -690,7 +693,7 @@ private object TileDefaults {
     @Composable
     fun animateTileShapeAsState(uiState: TileUiState): State<RoundedCornerShape> {
         val radius = tileRadius(uiState)
-        val isTwisted = uiState.visualState == STATE_ACTIVE && isDefaultTileStyle()
+        val isTwisted = uiState.visualState == STATE_ACTIVE && isDefaultTileStyle() && !CandyLook.isStock
         return animateShapeAsState(
             full = if (isTwisted) CandyShapes.TwistFull else radius,
             pinch = if (isTwisted) CandyShapes.TwistPinch else radius,
@@ -701,7 +704,9 @@ private object TileDefaults {
     @OptIn(ExperimentalMaterial3ExpressiveApi::class)
     @Composable
     fun animateShapeAsState(full: Dp, pinch: Dp, label: String): State<RoundedCornerShape> {
-        val spec = MaterialTheme.motionScheme.defaultSpatialSpec<Dp>()
+        val spec =
+            if (CandyLook.isStock) spring(visibilityThreshold = Dp.VisibilityThreshold)
+            else MaterialTheme.motionScheme.defaultSpatialSpec<Dp>()
         val animatedFull = animateDpAsState(full, spec, label = label)
         val animatedPinch = animateDpAsState(pinch, spec, label = label)
 

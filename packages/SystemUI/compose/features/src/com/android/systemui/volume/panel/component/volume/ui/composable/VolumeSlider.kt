@@ -47,8 +47,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.android.compose.PlatformSliderColors
+import com.android.compose.candy.CandyLook
 import com.android.compose.modifiers.animateContentSizeNoClip
 import com.android.systemui.common.shared.colors.SystemUISliderColors
 import com.android.systemui.common.ui.compose.Icon
@@ -59,6 +61,7 @@ import com.android.systemui.volume.dialog.sliders.ui.compose.SliderTrack
 import com.android.systemui.volume.haptics.ui.VolumeHapticsConfigsProvider
 import com.android.systemui.volume.panel.component.volume.slider.ui.viewmodel.SliderState
 import com.android.systemui.volume.panel.component.volume.ui.composable.InternalDimensions.SliderTrackRoundedCorner
+import com.android.systemui.volume.panel.component.volume.ui.composable.InternalDimensions.ThumbTrackGapSize
 import com.android.systemui.volume.ui.compose.slider.AccessibilityParams
 import com.android.systemui.volume.ui.compose.slider.Haptics
 import com.android.systemui.volume.ui.compose.slider.Slider
@@ -166,12 +169,26 @@ fun VolumeSlider(
                                         }
                                     },
                                 trackCornerSize = SliderTrackRoundedCorner,
-                                thumbTrackGapSize = 0.dp,
-                                syrupInteractionSource = interactionSource,
+                                thumbTrackGapSize = ThumbTrackGapSize,
+                                syrupInteractionSource =
+                                    interactionSource.takeUnless { CandyLook.isStock },
                             )
                         },
-                        // The surface of the syrup is the thumb.
-                        thumb = { _, _ -> Spacer(Modifier.size(0.dp)) },
+                        thumb = { sliderState, interactions ->
+                            if (CandyLook.isStock) {
+                                SliderDefaults.Thumb(
+                                    sliderState = sliderState,
+                                    interactionSource = interactions,
+                                    enabled = state.isEnabled,
+                                    colors = materialSliderColors,
+                                    thumbSize =
+                                        DpSize(dimensions.thumbWidth, dimensions.thumbHeight),
+                                )
+                            } else {
+                                // The surface of the syrup is the thumb.
+                                Spacer(Modifier.size(0.dp))
+                            }
+                        },
                         haptics =
                             hapticsViewModelFactory?.let {
                                 Haptics.Enabled(
@@ -227,7 +244,11 @@ object VolumeSlidersMotionTestKeys {
 }
 
 private object InternalDimensions {
-    val SliderTrackRoundedCorner = 22.dp
+    val SliderTrackRoundedCorner
+        get() = if (CandyLook.isStock) 12.dp else 22.dp
+
+    val ThumbTrackGapSize
+        get() = if (CandyLook.isStock) 6.dp else 0.dp
 }
 
 data class VolumeSliderDimensions(
@@ -238,7 +259,10 @@ data class VolumeSliderDimensions(
     val verticalPadding: Dp,
 ) {
     companion object {
-        val Defaults =
+        val Defaults: VolumeSliderDimensions
+            get() = if (CandyLook.isStock) Stock else Candy
+
+        private val Candy =
             VolumeSliderDimensions(
                 iconSize = 24.dp,
                 thumbHeight = 52.dp,
@@ -246,6 +270,8 @@ data class VolumeSliderDimensions(
                 trackHeight = 52.dp,
                 verticalPadding = 4.dp,
             )
+
+        private val Stock = Candy.copy(trackHeight = 40.dp)
     }
 }
 

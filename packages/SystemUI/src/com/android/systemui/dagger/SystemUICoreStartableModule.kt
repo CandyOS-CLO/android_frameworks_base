@@ -26,6 +26,7 @@ import com.android.systemui.biometrics.BiometricNotificationService
 import com.android.systemui.bluetooth.BroadcastSinkStartable
 import com.android.systemui.bouncer.domain.startable.BouncerStartable
 import com.android.systemui.candy.AlarmGuard
+import com.android.systemui.candy.StockLook
 import com.android.systemui.clipboardoverlay.ClipboardListener
 import com.android.systemui.complication.ComplicationTypesUpdater
 import com.android.systemui.complication.DreamClockTimeComplication
@@ -85,6 +86,12 @@ abstract class SystemUICoreStartableModule {
     @IntoMap
     @ClassKey(AlarmGuard::class)
     abstract fun bindAlarmGuard(impl: AlarmGuard): CoreStartable
+
+    /** Inject into StockLook. */
+    @Binds
+    @IntoMap
+    @ClassKey(StockLook::class)
+    abstract fun bindStockLook(impl: StockLook): CoreStartable
 
     /** Inject into BiometricNotificationService */
     @Binds

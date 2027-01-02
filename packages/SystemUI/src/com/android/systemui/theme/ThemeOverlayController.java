@@ -560,20 +560,19 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
                     }
                 },
                 UserHandle.USER_ALL);
+        final ContentObserver inkObserver = new ContentObserver(mBgHandler) {
+            @Override
+            public void onChange(boolean selfChange, Collection<Uri> collection, int flags,
+                    int userId) {
+                if (mCurrentUser == userId && mDeviceProvisionedController.isUserSetup(userId)) {
+                    reevaluateSystemTheme(true /* forceReload */);
+                }
+            }
+        };
         mSecureSettings.registerContentObserverForUserSync(
-                Settings.Secure.CANDY_INK,
-                false,
-                new ContentObserver(mBgHandler) {
-                    @Override
-                    public void onChange(boolean selfChange, Collection<Uri> collection, int flags,
-                            int userId) {
-                        if (mCurrentUser == userId
-                                && mDeviceProvisionedController.isUserSetup(userId)) {
-                            reevaluateSystemTheme(true /* forceReload */);
-                        }
-                    }
-                },
-                UserHandle.USER_ALL);
+                Settings.Secure.CANDY_INK, false, inkObserver, UserHandle.USER_ALL);
+        mSecureSettings.registerContentObserverForUserSync(
+                Settings.Secure.CANDY_LOOK, false, inkObserver, UserHandle.USER_ALL);
         int userId = mCurrentUser;
         UiModeManager uiModeManager = mUiModeManagerProvider.forUser(UserHandle.of(userId));
         uiModeManager.addContrastChangeListener(mMainExecutor, mContrastChangeListener);
@@ -774,7 +773,8 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
             "surface_bright", 0.3f);
 
     private boolean isInkEnabled() {
-        return mSecureSettings.getIntForUser(Settings.Secure.CANDY_INK, 1, mCurrentUser) != 0;
+        return mSecureSettings.getIntForUser(Settings.Secure.CANDY_LOOK, 0, mCurrentUser) == 0
+                && mSecureSettings.getIntForUser(Settings.Secure.CANDY_INK, 1, mCurrentUser) != 0;
     }
 
     private void assignColorsToOverlay(FabricatedOverlay overlay,

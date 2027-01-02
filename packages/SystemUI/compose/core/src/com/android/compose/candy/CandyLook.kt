@@ -24,17 +24,31 @@ import androidx.compose.runtime.snapshots.Snapshot
 
 /** The look the user picked, as Compose state. Read once per process and then observed. */
 object CandyLook {
+    private const val LOOK_CANDY = 0
+    private const val LOOK_STOCK = 1
+
     const val MOTION_CALM = 0
     const val MOTION_FLUID = 1
     const val MOTION_LIVELY = 2
 
     private const val TAG = "CandyLook"
 
+    private val KEYS =
+        arrayOf(
+            Settings.Secure.CANDY_LOOK,
+            Settings.Secure.CANDY_MOTION,
+            Settings.Secure.CANDY_GLAZE,
+        )
+
+    /** Whether the user picked stock Material 3 Expressive over the CandyOS look. */
+    var isStock by mutableStateOf(false)
+        private set
+
     /** One of [MOTION_CALM], [MOTION_FLUID] and [MOTION_LIVELY]. */
     var motion by mutableIntStateOf(MOTION_FLUID)
         private set
 
-    /** Whether lit surfaces are glazed, see [candyGlaze]. */
+    /** Whether lit surfaces are glazed, see [candyGlaze]. Never on the stock look. */
     var glaze by mutableStateOf(true)
         private set
 
@@ -52,6 +66,13 @@ object CandyLook {
                 override fun onChange(selfChange: Boolean, uri: Uri?) = read()
 
                 fun read() {
+                    isStock =
+                        Settings.Secure.getIntForUser(
+                            resolver,
+                            Settings.Secure.CANDY_LOOK,
+                            LOOK_CANDY,
+                            UserHandle.USER_CURRENT,
+                        ) == LOOK_STOCK
                     motion =
                         Settings.Secure.getIntForUser(
                                 resolver,
@@ -61,16 +82,17 @@ object CandyLook {
                             )
                             .coerceIn(MOTION_CALM, MOTION_LIVELY)
                     glaze =
-                        Settings.Secure.getIntForUser(
-                            resolver,
-                            Settings.Secure.CANDY_GLAZE,
-                            1,
-                            UserHandle.USER_CURRENT,
-                        ) != 0
+                        !isStock &&
+                            Settings.Secure.getIntForUser(
+                                resolver,
+                                Settings.Secure.CANDY_GLAZE,
+                                1,
+                                UserHandle.USER_CURRENT,
+                            ) != 0
                 }
             }
         try {
-            for (key in arrayOf(Settings.Secure.CANDY_MOTION, Settings.Secure.CANDY_GLAZE)) {
+            for (key in KEYS) {
                 resolver.registerContentObserver(
                     Settings.Secure.getUriFor(key),
                     /* notifyForDescendants= */ false,

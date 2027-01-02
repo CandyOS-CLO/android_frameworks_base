@@ -90,8 +90,8 @@ fun PlatformTheme(isDarkTheme: Boolean = isSystemInDarkTheme(), content: @Compos
     MaterialTheme(
         colorScheme = colorScheme,
         typography = typography,
-        motionScheme = CandyMotionScheme.of(CandyLook.motion),
-        shapes = CandyShapes.Scale,
+        motionScheme = CandyMotionScheme.current,
+        shapes = CandyShapes.scale,
     ) {
         CompositionLocalProvider(
             LocalAndroidColorScheme provides androidColorScheme,

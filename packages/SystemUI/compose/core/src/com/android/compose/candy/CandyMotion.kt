@@ -45,12 +45,16 @@ private constructor(
         private val Fluid = CandyMotionScheme(0.66f, 820f, 0.84f, 400f, 0.92f, 260f)
         private val Lively = CandyMotionScheme(0.5f, 760f, 0.7f, 420f, 0.86f, 280f)
 
-        /** The springs for one of the motion settings in [CandyLook]. */
-        fun of(motion: Int): MotionScheme =
-            when (motion) {
-                CandyLook.MOTION_CALM -> Calm
-                CandyLook.MOTION_LIVELY -> Lively
-                else -> Fluid
-            }
+        private val Stock = MotionScheme.expressive()
+
+        /** The springs for the look that the user picked. */
+        val current: MotionScheme
+            get() =
+                when {
+                    CandyLook.isStock -> Stock
+                    CandyLook.motion == CandyLook.MOTION_CALM -> Calm
+                    CandyLook.motion == CandyLook.MOTION_LIVELY -> Lively
+                    else -> Fluid
+                }
     }
 }

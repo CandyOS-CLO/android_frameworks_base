@@ -22,8 +22,8 @@
   <solid android:color="@color/materialColorSurfaceContainerHighest"/>
   <!-- The CandyOS twist: two opposite corners stay full, the other two pinch in. -->
   <corners
-      android:topLeftRadius="40dp"
-      android:topRightRadius="20dp"
-      android:bottomLeftRadius="20dp"
-      android:bottomRightRadius="40dp" />
+      android:topLeftRadius="@dimen/global_actions_button_full_radius"
+      android:topRightRadius="@dimen/global_actions_button_pinch_radius"
+      android:bottomLeftRadius="@dimen/global_actions_button_pinch_radius"
+      android:bottomRightRadius="@dimen/global_actions_button_full_radius" />
 </shape>

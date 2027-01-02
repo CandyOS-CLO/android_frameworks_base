@@ -45,6 +45,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RippleDefaults.InsetFocusRingRippleThemeConfiguration
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderColors
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -88,6 +89,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.app.tracing.coroutines.launchTraced as launch
+import com.android.compose.candy.CandyLook
 import com.android.compose.candy.CandyTrack
 import com.android.compose.lifecycle.DisposableEffectWithLifecycle
 import com.android.compose.modifiers.padding
@@ -447,7 +449,10 @@ data class BrightnessSliderDimensions(
     val backgroundFrameHeight: Dp,
 ) {
     companion object {
-        val Default =
+        val Default: BrightnessSliderDimensions
+            get() = if (CandyLook.isStock) Stock else Candy
+
+        private val Candy =
             BrightnessSliderDimensions(
                 iconSize = DpSize(28.dp, 28.dp),
                 thumbHeight = 52.dp,
@@ -458,6 +463,8 @@ data class BrightnessSliderDimensions(
                 backgroundFrameWidth = 10.dp,
                 backgroundFrameHeight = 6.dp,
             )
+
+        private val Stock = Candy.copy(trackHeight = 40.dp, backgroundRoundedCorner = 24.dp)
     }
 }
 
@@ -514,8 +521,19 @@ fun BrightnessSliderContent(
         onValueChangeFinished = onValueChangeFinished,
         modifier = modifier,
         interactionSource = interactionSource,
-        // The surface of the syrup is the thumb.
-        thumb = { Spacer(Modifier.size(0.dp)) },
+        thumb = {
+            if (CandyLook.isStock) {
+                SliderDefaults.Thumb(
+                    interactionSource = interactionSource,
+                    enabled = enabled,
+                    thumbSize = DpSize(dimensions.thumbWidth, dimensions.thumbHeight),
+                    colors = colors,
+                )
+            } else {
+                // The surface of the syrup is the thumb.
+                Spacer(Modifier.size(0.dp))
+            }
+        },
         track = { sliderState ->
             var showIconActive by remember { mutableStateOf(true) }
             val iconActiveAlphaAnimatable = remember {
@@ -544,67 +562,85 @@ fun BrightnessSliderContent(
                 }
             }
 
-            CandyTrack(
-                fraction = { sliderState.coercedValueAsFraction },
-                activeColor =
-                    if (enabled) colors.activeTrackColor else colors.disabledActiveTrackColor,
-                inactiveColor =
-                    if (enabled) colors.inactiveTrackColor else colors.disabledInactiveTrackColor,
-                interactionSource = interactionSource,
-                cornerSize = SliderTrackRoundedCorner,
-                modifier =
-                    Modifier.motionTestValues {
-                            iconActiveAlphaAnimatable.value exportAs
-                                BrightnessSliderMotionTestKeys.ActiveIconAlpha
-                            iconInactiveAlphaAnimatable.value exportAs
-                                BrightnessSliderMotionTestKeys.InactiveIconAlpha
+            val trackModifier =
+                Modifier.motionTestValues {
+                        iconActiveAlphaAnimatable.value exportAs
+                            BrightnessSliderMotionTestKeys.ActiveIconAlpha
+                        iconInactiveAlphaAnimatable.value exportAs
+                            BrightnessSliderMotionTestKeys.InactiveIconAlpha
+                    }
+                    .height(dimensions.trackHeight)
+                    .drawWithContent {
+                        drawContent()
+
+                        val yOffset = size.height / 2 - iconSize.toSize().height / 2
+                        val activeTrackStart = 0f
+                        val activeTrackEnd =
+                            size.width * sliderState.coercedValueAsFraction -
+                                ThumbTrackGapSize.toPx()
+                        val inactiveTrackStart = activeTrackEnd + ThumbTrackGapSize.toPx() * 2
+                        val inactiveTrackEnd = size.width
+
+                        val activeTrackWidth = activeTrackEnd - activeTrackStart
+                        val inactiveTrackWidth = inactiveTrackEnd - inactiveTrackStart
+
+                        if (
+                            iconSize.toSize().width <
+                                inactiveTrackWidth - IconPadding.toPx() * 2
+                        ) {
+                            showIconActive = false
+                            trackIcon(
+                                Offset(inactiveTrackEnd, yOffset),
+                                inactiveIconColor,
+                                iconInactiveAlphaAnimatable.value,
+                            )
+                        } else if (
+                            iconSize.toSize().width < activeTrackWidth - IconPadding.toPx() * 2
+                        ) {
+                            showIconActive = true
+                            trackIcon(
+                                Offset(activeTrackEnd, yOffset),
+                                activeIconColor,
+                                iconActiveAlphaAnimatable.value,
+                            )
                         }
-                        .height(dimensions.trackHeight)
-                        .drawWithContent {
-                            drawContent()
+                    }
 
-                            val yOffset = size.height / 2 - iconSize.toSize().height / 2
-                            val activeTrackStart = 0f
-                            val activeTrackEnd =
-                                size.width * sliderState.coercedValueAsFraction -
-                                    ThumbTrackGapSize.toPx()
-                            val inactiveTrackStart = activeTrackEnd + ThumbTrackGapSize.toPx() * 2
-                            val inactiveTrackEnd = size.width
-
-                            val activeTrackWidth = activeTrackEnd - activeTrackStart
-                            val inactiveTrackWidth = inactiveTrackEnd - inactiveTrackStart
-
-                            if (
-                                iconSize.toSize().width <
-                                    inactiveTrackWidth - IconPadding.toPx() * 2
-                            ) {
-                                showIconActive = false
-                                trackIcon(
-                                    Offset(inactiveTrackEnd, yOffset),
-                                    inactiveIconColor,
-                                    iconInactiveAlphaAnimatable.value,
-                                )
-                            } else if (
-                                iconSize.toSize().width < activeTrackWidth - IconPadding.toPx() * 2
-                            ) {
-                                showIconActive = true
-                                trackIcon(
-                                    Offset(activeTrackEnd, yOffset),
-                                    activeIconColor,
-                                    iconActiveAlphaAnimatable.value,
-                                )
-                            }
-                        }
-                        .fillMaxWidth(),
-            )
+            if (CandyLook.isStock) {
+                SliderDefaults.Track(
+                    sliderState = sliderState,
+                    modifier = trackModifier,
+                    trackCornerSize = SliderTrackRoundedCorner,
+                    trackInsideCornerSize = 2.dp,
+                    drawStopIndicator = null,
+                    thumbTrackGapSize = ThumbTrackGapSize,
+                    colors = colors,
+                )
+            } else {
+                CandyTrack(
+                    fraction = { sliderState.coercedValueAsFraction },
+                    activeColor =
+                        if (enabled) colors.activeTrackColor else colors.disabledActiveTrackColor,
+                    inactiveColor =
+                        if (enabled) colors.inactiveTrackColor else colors.disabledInactiveTrackColor,
+                    interactionSource = interactionSource,
+                    cornerSize = SliderTrackRoundedCorner,
+                    modifier = trackModifier.fillMaxWidth(),
+                )
+            }
         },
     )
 }
 
 private object InternalDimensions {
-    val SliderTrackRoundedCorner = 22.dp
-    val IconPadding = 10.dp
-    val ThumbTrackGapSize = 0.dp
+    val SliderTrackRoundedCorner
+        get() = if (CandyLook.isStock) 12.dp else 22.dp
+
+    val IconPadding
+        get() = if (CandyLook.isStock) 6.dp else 10.dp
+
+    val ThumbTrackGapSize
+        get() = if (CandyLook.isStock) 6.dp else 0.dp
 }
 
 private object AnimationSpecs {
