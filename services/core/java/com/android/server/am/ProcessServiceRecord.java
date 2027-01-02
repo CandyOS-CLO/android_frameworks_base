@@ -25,8 +25,8 @@ import android.os.IBinder;
 import android.os.SystemClock;
 import android.util.ArrayMap;
 import android.util.ArraySet;
-
 import android.util.IndentingPrintWriter;
+
 import com.android.internal.annotations.GuardedBy;
 import com.android.server.am.psc.ProcessServiceRecordInternal;
 import com.android.server.am.psc.annotation.RequiresEnclosingBatchSession;
@@ -368,13 +368,16 @@ final class ProcessServiceRecord extends ProcessServiceRecordInternal {
             for (int i = 0, size = numberOfRunningServices(); i < size; i++) {
                 pw.print("- "); pw.println(getRunningServiceAt(i));
             }
+            pw.decreaseIndent();
         }
         if (hasExecutingServices()) {
             pw.print("Executing Services (fg=");
             pw.print(isExecServicesFg()); pw.println(")");
+            pw.increaseIndent();
             for (int i = 0, size = numberOfExecutingServices(); i < size; i++) {
                 pw.print("- "); pw.println(getExecutingServiceAt(i));
             }
+            pw.decreaseIndent();
         }
         if (numberOfConnections() > 0) {
             pw.println("mConnections:");
@@ -382,6 +385,7 @@ final class ProcessServiceRecord extends ProcessServiceRecordInternal {
             for (int i = 0, size = numberOfConnections(); i < size; i++) {
                 pw.print("- "); pw.println(getConnectionAt(i));
             }
+            pw.decreaseIndent();
         }
 
         pw.print("scheduleServiceTimeoutPending", mScheduleServiceTimeoutPending).println();

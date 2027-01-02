@@ -124,6 +124,7 @@ public class NetworkTimeUpdateService extends Binder {
                     public void scheduleNextRefresh(
                             @ElapsedRealtimeLong long elapsedRealtimeMillis) {
 
+                        alarmManager.cancel(mOnAlarmListener);
                         String alarmTag = "NetworkTimeUpdateService.POLL";
                         Handler handler = null; // Use the main thread
                         alarmManager.set(

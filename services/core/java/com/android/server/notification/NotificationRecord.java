@@ -87,6 +87,7 @@ import android.service.notification.StatusBarNotification;
 import android.text.TextUtils;
 import android.util.ArraySet;
 import android.util.Log;
+import android.util.Slog;
 import android.util.proto.ProtoOutputStream;
 import android.widget.RemoteViews;
 
@@ -1129,6 +1130,11 @@ public final class NotificationRecord {
                     signals.remove(KEY_SENSITIVE_CONTENT);
                 }
                 if (signals.containsKey(KEY_TYPE) && !keysToSkip.contains(KEY_TYPE)) {
+                    if (nmContextualDisplayLaunch()) {
+                        Slog.wtf(TAG, "", new RuntimeException("invalid flag/code state"));
+                        signals.remove(KEY_TYPE);
+                        continue;
+                    }
                     // Store original channel visibility before re-assigning channel
                     if (!mChannel.isBundleChannel()) {
                         setOriginalChannelVisibility(mChannel.getLockscreenVisibility());
@@ -1142,6 +1148,11 @@ public final class NotificationRecord {
                 }
                 if (signals.containsKey(KEY_UNCLASSIFY)
                         && !keysToSkip.contains(KEY_UNCLASSIFY)) {
+                    if (nmContextualDisplayLaunch()) {
+                        Slog.wtf(TAG, "", new RuntimeException("invalid flag/code state"));
+                        signals.remove(KEY_UNCLASSIFY);
+                        continue;
+                    }
                     // reset original channel visibility as we're returning to the original
                     setOriginalChannelVisibility(NotificationManager.VISIBILITY_NO_OVERRIDE);
                     updateSystemNotificationChannel(signals.getParcelable(KEY_UNCLASSIFY,

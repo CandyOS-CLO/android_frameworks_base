@@ -2491,6 +2491,7 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
                 for (int i = 0; i < mActivities.size(); i++) {
                     pw.print("- "); pw.println(mActivities.get(i));
                 }
+                pw.decreaseIndent();
             }
             if (mRemoteActivities != null && !mRemoteActivities.isEmpty()) {
                 pw.println("Remote Activities:");
@@ -2507,6 +2508,7 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
                     }
                     pw.println();
                 }
+                pw.decreaseIndent();
             }
             if (mRecentTasks.size() > 0) {
                 pw.println("Recent Tasks:");
@@ -2514,6 +2516,7 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
                 for (int i = 0; i < mRecentTasks.size(); i++) {
                     pw.println("- " + mRecentTasks.get(i));
                 }
+                pw.decreaseIndent();
             }
 
             if (mVrThreadTid != 0) {

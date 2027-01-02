@@ -52,7 +52,6 @@ import com.android.systemui.statusbar.pipeline.battery.ui.viewmodel.batteryViewM
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.homeStatusBarIconBlockListInteractor
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.homeStatusBarInteractor
 import com.android.systemui.statusbar.pipeline.shared.domain.interactor.homeStatusBarVisibilityInteractor
-import com.android.systemui.statusbar.pipeline.shared.domain.interactor.statusBarVisibilityInteractor
 import com.android.systemui.statusbar.pipeline.shared.ui.binder.HomeStatusBarViewBinder
 import com.android.systemui.statusbar.pipeline.shared.ui.binder.HomeStatusBarViewBinderImpl
 import com.android.systemui.statusbar.policy.domain.interactor.deviceProvisioningInteractor

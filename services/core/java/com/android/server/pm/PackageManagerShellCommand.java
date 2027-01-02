@@ -5357,6 +5357,7 @@ class PackageManagerShellCommand extends ShellCommand {
         pw.println("      --managed is shorthand for '--user-type android.os.usertype.profile.MANAGED'.");
         pw.println("      --restricted is shorthand for '--user-type android.os.usertype.full.RESTRICTED'.");
         pw.println("      --guest is shorthand for '--user-type android.os.usertype.full.GUEST'.");
+        pw.println("      --demo is shorthand for '--user-type android.os.usertype.full.DEMO'.");
         pw.println("");
         pw.println("  remove-user [--set-ephemeral-if-in-use | --wait] USER_ID");
         pw.println("    Remove the user with the given USER_IDENTIFIER, deleting all data");

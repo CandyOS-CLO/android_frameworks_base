@@ -429,6 +429,25 @@ class EditModeViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             qsTileFactory = FakeQSFactory { spec ->
                 FakeQSTile(userTracker.userId, spec != unavailableTile)
             }
+            tileAvailabilityInteractorsMap =
+                mapOf(
+                    unavailableTile to
+                        FakeTileAvailabilityInteractor(
+                            emptyMap<Int, Flow<Boolean>>().withDefault { flowOf(false) }
+                        )
+                )
+            val tiles by collectLastValue(underTest.tiles)
+            val currentTiles =
+                mutableListOf(
+                    TileSpec.create("flashlight"),
+                    TileSpec.create("airplane"),
+                    TileSpec.create("alarm"),
+                )
+            currentTilesInteractor.setTiles(currentTiles)
+
+            underTest.startEditing()
+
+            assertThat(tiles!!.none { it.tileSpec == TileSpec.create(unavailableTile) }).isTrue()
         }
 
     @Test
@@ -629,6 +648,7 @@ class EditModeViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
                     TileSpec.create(internetTileName),
                     TileSpec.create("alarm"),
                 )
+            currentTilesInteractor.setTiles(currentTiles)
 
             val tile =
                 currentTilesInteractor.currentTiles.value.find { it.spec.spec == "flashlight" }
@@ -654,6 +674,7 @@ class EditModeViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
                     TileSpec.create(internetTileName),
                     TileSpec.create("alarm"),
                 )
+            currentTilesInteractor.setTiles(currentTiles)
 
             val tile =
                 currentTilesInteractor.currentTiles.value.find { it.spec.spec == "flashlight" }

@@ -1591,8 +1591,17 @@ public class DecorView extends FrameLayout implements RootViewSurfaceTaker, Wind
                 } else {
                     opacity = Drawable.resolveOpacity(fop, bop);
                 }
+            } else {
+                // For now we have to assume translucent if there is a
+                // frame with padding... there is no way to tell if the
+                // frame and background together will draw all pixels.
+                if (false)
+                    Log.v(mLogTag, "Padding: " + mFramePadding);
+                opacity = PixelFormat.TRANSLUCENT;
             }
         }
+        if (false)
+            Log.v(mLogTag, "Background: " + bg + ", Frame: " + fg);
 
         if (false)
             Log.v(mLogTag, "Selected default opacity: " + opacity);

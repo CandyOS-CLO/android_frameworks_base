@@ -2268,6 +2268,10 @@ public class NotificationManagerService extends SystemService {
         if (DBG) {
             Slog.v(TAG, "unclassifyNotification: " + r);
         }
+        if (nmContextualDisplayLaunch()) {
+            Slog.wtf(TAG, "Method called with flag enabled");
+            return;
+        }
         // Only NotificationRecord's mChannel is updated when bundled, the Notification
         // mChannelId will always be the original channel.
         String origChannelId = r.getNotification().getChannelId();
@@ -5220,6 +5224,9 @@ public class NotificationManagerService extends SystemService {
                             Trace.traceEnd(TRACE_TAG_SYSTEM_SERVER);
                         }
                     }
+                } else if (!supported && KEY_SUMMARIZATION.equals(key)) {
+                    applyNotificationUpdateForUserProfiles(userId,
+                        NotificationManagerService.this::unsummarizeNotificationLocked);
                 }
             } finally {
                 Binder.restoreCallingIdentity(identity);

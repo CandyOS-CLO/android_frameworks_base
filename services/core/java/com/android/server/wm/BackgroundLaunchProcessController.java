@@ -354,12 +354,14 @@ class BackgroundLaunchProcessController {
         synchronized (this) {
             if (mBackgroundStartPrivileges != null && !mBackgroundStartPrivileges.isEmpty()) {
                 pw.println("Background activity start tokens (token: originating token):");
+                pw.increaseIndent();
                 for (int i = mBackgroundStartPrivileges.size() - 1; i >= 0; i--) {
                     pw.print("- ");
                     pw.print(mBackgroundStartPrivileges.keyAt(i));
                     pw.print(": ");
                     pw.println(mBackgroundStartPrivileges.valueAt(i));
                 }
+                pw.decreaseIndent();
             }
             if (mBalOptInBoundClientUids != null && mBalOptInBoundClientUids.size() > 0) {
                 pw.print("BoundClientUids:");

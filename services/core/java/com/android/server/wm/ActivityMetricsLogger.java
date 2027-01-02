@@ -1191,6 +1191,7 @@ class ActivityMetricsLogger {
                     // then do not abort the tracker because a new activity will be added.
                     || !task.isClearingToReuseTask()
                     || !r.mAtmService.getActivityStartController().isInExecution()) {
+                logAppTransitionCancel(info);
                 abort(info, "activity removed");
             }
         }
