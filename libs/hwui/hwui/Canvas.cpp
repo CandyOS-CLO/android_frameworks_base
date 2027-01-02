@@ -81,6 +81,10 @@ void Canvas::drawGlyphs(const minikin::Font& font, const int* glyphIds, const fl
     const minikin::MinikinFont* minikinFont = font.baseTypeface().get();
     SkFont* skfont = &copied.getSkFont();
     MinikinFontSkia::populateSkFont(skfont, minikinFont, minikin::FontFakery());
+    if (static_cast<const MinikinFontSkia*>(minikinFont)->hasOpticalSize()) {
+        skfont->setHinting(SkFontHinting::kNone);
+        skfont->setSubpixel(true);
+    }
 
     // total advance is used for drawing underline. We do not support underlyine by glyph drawing.
     drawGlyphs(glyphFunc, glyphCount, copied, 0 /* x */, 0 /* y */, 0 /* total Advance */);
@@ -95,6 +99,11 @@ void Canvas::drawText(const uint16_t* text, int textSize, int start, int count, 
     // interpret 'linear metrics' flag as 'linear', forcing no-hinting when drawing
     if (paint.getSkFont().isLinearMetrics()) {
         paint.getSkFont().setHinting(SkFontHinting::kNone);
+    }
+    if (MinikinUtils::usesExactLayout(typeface)) {
+        // Draw the glyphs where prepareMinikinPaint has them measured.
+        paint.getSkFont().setHinting(SkFontHinting::kNone);
+        paint.getSkFont().setSubpixel(true);
     }
 
     minikin::Layout layout = MinikinUtils::doLayout(&paint, bidiFlags, typeface, text, textSize,
@@ -202,6 +211,11 @@ void Canvas::drawTextOnPath(const uint16_t* text, int count, minikin::Bidi bidiF
     // interpret 'linear metrics' flag as 'linear', forcing no-hinting when drawing
     if (paint.getSkFont().isLinearMetrics()) {
         paint.getSkFont().setHinting(SkFontHinting::kNone);
+    }
+    if (MinikinUtils::usesExactLayout(typeface)) {
+        // Draw the glyphs where prepareMinikinPaint has them measured.
+        paint.getSkFont().setHinting(SkFontHinting::kNone);
+        paint.getSkFont().setSubpixel(true);
     }
 
     minikin::Layout layout =

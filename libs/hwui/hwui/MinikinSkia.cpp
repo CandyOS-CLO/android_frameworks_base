@@ -127,6 +127,14 @@ const minikin::VariationSettings& MinikinFontSkia::GetAxes() const {
     return mAxes;
 }
 
+bool MinikinFontSkia::hasOpticalSize() const {
+    constexpr minikin::AxisTag kOpticalSize = 0x6F70737A;  // 'opsz'
+    for (size_t i = 0; i < mAxes.size(); ++i) {
+        if (mAxes[i].axisTag == kOpticalSize) return true;
+    }
+    return false;
+}
+
 std::shared_ptr<minikin::MinikinFont> MinikinFontSkia::createFontWithVariation(
         const minikin::VariationSettings& variations) const {
     SkFontArguments args;

@@ -60,6 +60,9 @@ public:
     int GetFontIndex() const;
     const std::string& getFilePath() const { return mFilePath; }
     const minikin::VariationSettings& GetAxes() const;
+    // True if this face is set at an optical size. Its spacing is drawn for the size that it is
+    // read at, so it is laid out at exact positions, and not on whole pixels.
+    bool hasOpticalSize() const;
     std::shared_ptr<minikin::MinikinFont> createFontWithVariation(
             const minikin::VariationSettings&) const;
     int GetSourceId() const override { return mSourceId; }

@@ -31,15 +31,28 @@
 
 namespace android {
 
+bool MinikinUtils::usesExactLayout(const Typeface* typeface) {
+    const Typeface* resolvedFace = Typeface::resolveDefault(typeface);
+    const minikin::FakedFont baseFont =
+            resolvedFace->getFontCollection()->baseFontFaked(resolvedFace->getFontStyle());
+    return static_cast<const MinikinFontSkia*>(baseFont.font->baseTypeface().get())
+            ->hasOpticalSize();
+}
+
 minikin::MinikinPaint MinikinUtils::prepareMinikinPaint(const Paint* paint,
                                                         const Typeface* typeface) {
     const Typeface* resolvedFace = Typeface::resolveDefault(typeface);
-    const SkFont& font = paint->getSkFont();
+    SkFont font = paint->getSkFont();
+    const bool exactLayout = usesExactLayout(resolvedFace);
+    if (exactLayout) {
+        font.setHinting(SkFontHinting::kNone);
+        font.setSubpixel(true);
+    }
 
     minikin::MinikinPaint minikinPaint(resolvedFace->getFontCollection());
     /* Prepare minikin Paint */
-    minikinPaint.size =
-            font.isLinearMetrics() ? font.getSize() : static_cast<int>(font.getSize());
+    minikinPaint.size = font.isLinearMetrics() || exactLayout ? font.getSize()
+                                                              : static_cast<int>(font.getSize());
     minikinPaint.scaleX = font.getScaleX();
     minikinPaint.skewX = font.getSkewX();
     minikinPaint.letterSpacing = paint->getLetterSpacing();

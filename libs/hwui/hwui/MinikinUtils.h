@@ -44,6 +44,10 @@ public:
     static minikin::MinikinPaint prepareMinikinPaint(const Paint* paint,
                                                                  const Typeface* typeface);
 
+    // Whether text in this typeface is laid out and drawn unhinted and at exact positions, even if
+    // the paint doesn't ask for it. See MinikinFontSkia::hasOpticalSize.
+    static bool usesExactLayout(const Typeface* typeface);
+
     static minikin::Layout doLayout(const Paint* paint, minikin::Bidi bidiFlags,
                                                 const Typeface* typeface, const uint16_t* buf,
                                                 size_t bufSize, size_t start, size_t count,
