@@ -468,7 +468,6 @@ final class WifiDisplayController implements DumpUtils.Dump {
             // WFD should be disabled.
             if (mWfdEnabled || mWfdEnabling) {
                 if (mWifiP2pManager != null && mWifiP2pChannel != null) {
-                    WifiP2pWfdInfo wfdInfo = new WifiP2pWfdInfo();
                     wfdInfo.setEnabled(false);
                     mWifiP2pManager.setWfdInfo(mWifiP2pChannel, wfdInfo, new ActionListener() {
                         @Override
