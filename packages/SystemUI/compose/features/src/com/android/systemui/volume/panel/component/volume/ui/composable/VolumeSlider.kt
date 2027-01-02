@@ -19,6 +19,7 @@ package com.android.systemui.volume.panel.component.volume.ui.composable
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,13 +40,13 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.android.compose.PlatformSliderColors
 import com.android.compose.modifiers.animateContentSizeNoClip
@@ -102,8 +103,10 @@ fun VolumeSlider(
                 CompositionLocalProvider(
                     LocalRippleThemeConfiguration provides InsetFocusRingRippleThemeConfiguration
                 ) {
+                    val interactionSource = remember { MutableInteractionSource() }
                     Slider(
                         value = state.value,
+                        interactionSource = interactionSource,
                         valueRange = state.valueRange,
                         onValueChanged = onValueChange,
                         onValueChangeFinished = { onValueChangeFinished?.invoke() },
@@ -163,17 +166,12 @@ fun VolumeSlider(
                                         }
                                     },
                                 trackCornerSize = SliderTrackRoundedCorner,
+                                thumbTrackGapSize = 0.dp,
+                                syrupInteractionSource = interactionSource,
                             )
                         },
-                        thumb = { sliderState, interactionSource ->
-                            SliderDefaults.Thumb(
-                                sliderState = sliderState,
-                                interactionSource = interactionSource,
-                                enabled = state.isEnabled,
-                                colors = materialSliderColors,
-                                thumbSize = DpSize(dimensions.thumbWidth, dimensions.thumbHeight),
-                            )
-                        },
+                        // The surface of the syrup is the thumb.
+                        thumb = { _, _ -> Spacer(Modifier.size(0.dp)) },
                         haptics =
                             hapticsViewModelFactory?.let {
                                 Haptics.Enabled(
@@ -229,7 +227,7 @@ object VolumeSlidersMotionTestKeys {
 }
 
 private object InternalDimensions {
-    val SliderTrackRoundedCorner = 12.dp
+    val SliderTrackRoundedCorner = 22.dp
 }
 
 data class VolumeSliderDimensions(
@@ -245,7 +243,7 @@ data class VolumeSliderDimensions(
                 iconSize = 24.dp,
                 thumbHeight = 52.dp,
                 thumbWidth = 4.dp,
-                trackHeight = 40.dp,
+                trackHeight = 52.dp,
                 verticalPadding = 4.dp,
             )
     }
