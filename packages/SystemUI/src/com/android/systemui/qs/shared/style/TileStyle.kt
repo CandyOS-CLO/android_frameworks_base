@@ -76,3 +76,11 @@ internal fun tileCornerRadius(stock: Dp): Dp {
         else -> stock
     }
 }
+
+/** Whether tiles use the CandyOS shapes rather than one of the fixed styles. */
+@Composable
+@ReadOnlyComposable
+internal fun isDefaultTileStyle(): Boolean {
+    TileStyle.start(LocalContext.current)
+    return TileStyle.style == TileStyle.DEFAULT
+}

@@ -40,8 +40,8 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -55,7 +55,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.pointer.pointerInput
@@ -67,7 +66,6 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.trace
@@ -76,6 +74,9 @@ import com.android.compose.animation.Expandable
 import com.android.compose.animation.bounceable
 import com.android.compose.animation.rememberExpandableController
 import com.android.compose.animation.scene.ContentScope
+import com.android.compose.candy.CandyShapes
+import com.android.compose.candy.GlazeStrength
+import com.android.compose.candy.candyGlaze
 import com.android.compose.modifiers.thenIf
 import com.android.compose.theme.LocalAndroidColorScheme
 import com.android.mechanics.compose.modifier.verticalFadeContentReveal
@@ -107,6 +108,7 @@ import com.android.systemui.qs.panels.ui.viewmodel.TileViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.toIconProvider
 import com.android.systemui.qs.panels.ui.viewmodel.toUiState
 import com.android.systemui.qs.pipeline.shared.TileSpec
+import com.android.systemui.qs.shared.style.isDefaultTileStyle
 import com.android.systemui.qs.tileimpl.QSTileImpl
 import com.android.systemui.qs.tunable.qsTileRevealTunableAsState
 import com.android.systemui.res.R
@@ -318,6 +320,8 @@ fun ContentScope.Tile(
                     iconOnly = iconOnly,
                     isDualTarget = isDualTarget,
                     enabled = isTileEnabled,
+                    modifier =
+                        Modifier.candyGlaze(tileShape, TileDefaults.glazeStrength(uiState, iconOnly)),
                 ) {
                     val iconProvider: Context.() -> Icon = { getTileIcon(icon = icon) }
                     if (iconOnly) {
@@ -664,31 +668,45 @@ private object TileDefaults {
         }
     }
 
+    /** A tile whose whole surface is the active color catches the most light. */
+    fun glazeStrength(uiState: TileUiState, iconOnly: Boolean): GlazeStrength =
+        if (uiState.visualState == STATE_ACTIVE && (iconOnly || !uiState.handlesToggleClick)) {
+            GlazeStrength.Lit
+        } else {
+            GlazeStrength.Rest
+        }
+
     @Composable
     fun animateIconShapeAsState(uiState: TileUiState): State<RoundedCornerShape> {
+        val radius = iconRadius(uiState)
         return animateShapeAsState(
-            targetValue = iconRadius(uiState),
+            full = radius,
+            pinch = radius,
             label = "QSTileIconCornerRadius",
         )
     }
 
+    /** An active tile twists. A tile style that the user chose keeps its own corners. */
     @Composable
     fun animateTileShapeAsState(uiState: TileUiState): State<RoundedCornerShape> {
-        return animateShapeAsState(targetValue = tileRadius(uiState), label = "QSTileCornerRadius")
+        val radius = tileRadius(uiState)
+        val isTwisted = uiState.visualState == STATE_ACTIVE && isDefaultTileStyle()
+        return animateShapeAsState(
+            full = if (isTwisted) CandyShapes.TwistFull else radius,
+            pinch = if (isTwisted) CandyShapes.TwistPinch else radius,
+            label = "QSTileCornerRadius",
+        )
     }
 
+    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
     @Composable
-    fun animateShapeAsState(targetValue: Dp, label: String): State<RoundedCornerShape> {
-        val animatedCornerRadius by animateDpAsState(targetValue = targetValue, label = label)
+    fun animateShapeAsState(full: Dp, pinch: Dp, label: String): State<RoundedCornerShape> {
+        val spec = MaterialTheme.motionScheme.defaultSpatialSpec<Dp>()
+        val animatedFull = animateDpAsState(full, spec, label = label)
+        val animatedPinch = animateDpAsState(pinch, spec, label = label)
 
-        return remember {
-            val corner =
-                object : CornerSize {
-                    override fun toPx(shapeSize: Size, density: Density): Float {
-                        return with(density) { animatedCornerRadius.toPx() }
-                    }
-                }
-            mutableStateOf(RoundedCornerShape(corner))
+        return remember(animatedFull, animatedPinch) {
+            mutableStateOf(CandyShapes.twist({ animatedFull.value }, { animatedPinch.value }))
         }
     }
 }

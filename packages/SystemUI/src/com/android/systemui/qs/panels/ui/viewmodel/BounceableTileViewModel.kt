@@ -17,9 +17,8 @@
 package com.android.systemui.qs.panels.ui.viewmodel
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.AnimationVector
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.spring
 import androidx.compose.ui.unit.dp
 import com.android.compose.animation.Bounceable
 import com.android.compose.animation.BounceableImpl
@@ -45,36 +44,23 @@ class BounceableTileViewModel(
     }
 
     private suspend fun animateIconBounce() {
-        animatableIconBounceScale.animateBounce(SCALE_BOUNCE_AT_REST, ICON_BOUNCE_SCALE)
+        animatableIconBounceScale.animateBounce(ICON_BOUNCE_VELOCITY)
     }
 
     private suspend fun animateTextBounce() {
-        animatableTextBounceScale.animateBounce(SCALE_BOUNCE_AT_REST, TEXT_BOUNCE_SCALE)
+        animatableTextBounceScale.animateBounce(TEXT_BOUNCE_VELOCITY)
     }
 
-    /** Animates from [valueAtRest] to [targetValue] and back to [valueAtRest]. */
-    private suspend fun <T, V : AnimationVector> Animatable<T, V>.animateBounce(
-        valueAtRest: T,
-        targetValue: T,
-    ) {
-        animateTo(
-            valueAtRest,
-            animationSpec =
-                keyframes {
-                    durationMillis = BOUNCE_DURATION_MILLIS
-                    targetValue at BOUNCE_DURATION_MILLIS / 2 using BounceStartEasing
-                    valueAtRest at BOUNCE_DURATION_MILLIS using BounceEndEasing
-                },
-        )
+    /** Kicks the scale away from rest and lets a spring bring it back. Taps in a row add up. */
+    private suspend fun Animatable<Float, AnimationVector1D>.animateBounce(velocity: Float) {
+        animateTo(SCALE_BOUNCE_AT_REST, BounceSpring, initialVelocity = velocity)
     }
 
     private companion object {
         val BounceSize = 8.dp
-        val BounceStartEasing = CubicBezierEasing(.05f, 0f, 0f, 1f)
-        val BounceEndEasing = CubicBezierEasing(1f, 0f, .95f, 1f)
-        const val ICON_BOUNCE_SCALE = 1.1f
-        const val TEXT_BOUNCE_SCALE = 1.06f
+        val BounceSpring = spring<Float>(dampingRatio = 0.42f, stiffness = 520f)
+        const val ICON_BOUNCE_VELOCITY = 3.6f
+        const val TEXT_BOUNCE_VELOCITY = 2f
         const val SCALE_BOUNCE_AT_REST = 1f
-        const val BOUNCE_DURATION_MILLIS = 167 * 2
     }
 }
