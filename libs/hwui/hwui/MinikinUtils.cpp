@@ -26,6 +26,7 @@
 
 #include "FeatureFlags.h"
 #include "Paint.h"
+#include "SkFontTypes.h"
 #include "SkPathMeasure.h"
 #include "Typeface.h"
 

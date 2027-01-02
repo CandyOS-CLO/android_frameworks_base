@@ -20,6 +20,7 @@
 #include <SkFontDescriptor.h>
 #include <SkFontMetrics.h>
 #include <SkFontMgr.h>
+#include <SkFontTypes.h>
 #include <SkRect.h>
 #include <SkScalar.h>
 #include <SkStream.h>

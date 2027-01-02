@@ -17,6 +17,7 @@
 #include "Canvas.h"
 
 #include <SkFontMetrics.h>
+#include <SkFontTypes.h>
 #include <SkRRect.h>
 
 #include "FeatureFlags.h"
