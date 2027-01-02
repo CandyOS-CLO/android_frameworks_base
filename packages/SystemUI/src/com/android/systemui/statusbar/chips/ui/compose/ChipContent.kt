@@ -59,7 +59,8 @@ fun ChipContent(
     val isBoldTextEnabled by remember(config) { derivedStateOf { config.fontWeightAdjustment > 0 } }
     val locale: Locale? = config.locales[0]
     val textStyle =
-        MaterialTheme.typography.labelLargeEmphasized.let {
+        // Digits of one width, so that a running time stays still.
+        MaterialTheme.typography.labelLargeEmphasized.copy(fontFeatureSettings = "tnum").let {
             if (isBoldTextEnabled) it.copy(fontWeight = FontWeight.ExtraBold) else it
         }
     val textColor = Color(colors.text(context))

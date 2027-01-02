@@ -23,7 +23,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
- * The CandyOS clock: heavy digits, hours and minutes in two colors.
+ * The CandyOS clock: bold digits, hours and minutes in two colors.
  *
  * The large face stacks the minutes under the hours, a step to the right. On the always-on display
  * the solid digits thin out to their outline, which lights far fewer pixels. A digit that changes

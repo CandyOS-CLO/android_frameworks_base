@@ -45,6 +45,7 @@
         <!-- Shows a timer, like 00:01. -->
         <com.android.systemui.statusbar.chips.ui.view.ChipChronometer
             android:id="@+id/ongoing_activity_chip_time"
+            android:fontFeatureSettings="tnum"
             style="@style/StatusBar.Chip.Text"
         />
 
