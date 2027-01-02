@@ -5839,6 +5839,7 @@ public final class Parcel {
      * @param loader The class loader to use, or null to use the default class loader.
      * @param clazz The expected class of each item in the set.
      */
+    @Hide
     @Nullable
     public <T> ArraySet<T> readArraySet(@Nullable ClassLoader loader,
             @NonNull Class<? extends T> clazz) {

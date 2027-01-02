@@ -1,5 +1,6 @@
 package android.pocket;
 
+import android.annotation.Hide;
 import android.content.res.Resources;
 
 /**
@@ -8,6 +9,7 @@ import android.content.res.Resources;
  * @hide
  */
 
+@Hide
 public class PocketConstants {
 
     public static final boolean DEBUG = false;

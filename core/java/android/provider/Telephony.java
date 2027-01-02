@@ -709,6 +709,7 @@ public final class Telephony {
          * <P>Type: INTEGER</P>
          * @hide
          */
+        @Hide
         public static final String PRIORITY = "priority";
     }
 
@@ -997,6 +998,7 @@ public final class Telephony {
          * @return the URI for the new message
          * @hide
          */
+        @Hide
         public static Uri addMessageToUri(int subId, ContentResolver resolver,
                 Uri uri, String address, String body, String subject,
                 Long date, boolean read, boolean deliveryReport,
@@ -2698,6 +2700,7 @@ public final class Telephony {
          * <P>Type: TEXT</P>
          * @hide
          */
+        @Hide
         public static final String ATTACHMENT_INFO = "attachment_info";
 
         /**
@@ -2705,6 +2708,7 @@ public final class Telephony {
          * <P>Type: INTEGER</P>
          * @hide
          */
+        @Hide
         public static final String NOTIFICATION = "notification";
 
     }

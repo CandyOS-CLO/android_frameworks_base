@@ -945,12 +945,14 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
      * with this appplication can be overriden.
      * {@hide}
      */
+    @Hide
     public int overrideRes = 0;
 
     /**
      * In case, app needs different density than device density, set this value.
      * {@hide}
      */
+    @Hide
     public int overrideDensity = 0;
 
 // QTI_END: 2018-02-20: Core: Performance: Activity Trigger frameworks support
@@ -3014,7 +3016,7 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
         requestRawExternalStorageAccess = value;
     }
 // QTI_BEGIN: 2018-02-20: Core: Performance: Activity Trigger frameworks support
-    /** {@hide} */ public void setOverrideRes(int overrideResolution) { overrideRes = overrideResolution; }
+    /** {@hide} */ @Hide public void setOverrideRes(int overrideResolution) { overrideRes = overrideResolution; }
 // QTI_END: 2018-02-20: Core: Performance: Activity Trigger frameworks support
 
     @Hide
@@ -3201,7 +3203,7 @@ public class ApplicationInfo extends PackageItemInfo implements Parcelable {
     }
 
 // QTI_BEGIN: 2018-02-20: Core: Performance: Activity Trigger frameworks support
-    /** {@hide} */ public int canOverrideRes() { return overrideRes; }
+    /** {@hide} */ @Hide public int canOverrideRes() { return overrideRes; }
 // QTI_END: 2018-02-20: Core: Performance: Activity Trigger frameworks support
 
     /**

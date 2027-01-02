@@ -1501,6 +1501,7 @@ public class Process {
      *
      * Always sets cpusets.
      */
+    @Hide
     public static final native void setCgroupProcsProcessGroup(int uid, int pid, int group, boolean dex2oat_only)
             throws IllegalArgumentException, SecurityException;
 
@@ -2203,6 +2204,7 @@ public class Process {
     *
     * @hide
     */
+    @Hide
     public static native boolean setPerfCoreAffinity(int tid, boolean enable);
 
     /**
@@ -2211,6 +2213,7 @@ public class Process {
      *
      * @hide
      */
+    @Hide
     public static native void sendMallocPurgeSignalToAll();
 
     /**
@@ -2222,5 +2225,6 @@ public class Process {
      *
      * @hide
      */
+    @Hide
     public static native boolean sendMallocPurgeSignalToPid(int pid);
 }

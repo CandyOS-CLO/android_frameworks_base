@@ -85,6 +85,7 @@ public class CarrierIdentifier implements Parcelable {
     }
 
     /** @hide */
+    @Hide
     public CarrierIdentifier(String mcc, String mnc, @Nullable String spn,
                              @Nullable String imsi, @Nullable String gid1, @Nullable String gid2,
                              @Nullable String iccid, int carrierid, int specificCarrierId) {
@@ -100,6 +101,7 @@ public class CarrierIdentifier implements Parcelable {
     }
 
     /** @hide */
+    @Hide
     public CarrierIdentifier(String mcc, String mnc, @Nullable String spn, @Nullable String imsi,
             @Nullable String gid1, @Nullable String gid2I, @Nullable String iccid) {
         this(mcc, mnc, spn, imsi, gid1, gid2I);
@@ -174,6 +176,7 @@ public class CarrierIdentifier implements Parcelable {
 
     /** Get the ICCID.
       * @hide */
+    @Hide
     @Nullable
     public String getIccid() {
         return mIccid;

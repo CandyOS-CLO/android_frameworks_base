@@ -17,6 +17,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.util.Log;
 
@@ -28,6 +29,7 @@ import java.util.Objects;
  *
  * @hide
  */
+@Hide
 public final class HapticParameter extends VibrationEffect implements Parcelable {
     public static final @NonNull Parcelable.Creator<HapticParameter> CREATOR =
             new Parcelable.Creator<>() {
@@ -53,6 +55,7 @@ public final class HapticParameter extends VibrationEffect implements Parcelable
      * @param in The Parcel to read from
      * @hide
      */
+    @Hide
     public HapticParameter(@NonNull Parcel in) {
         mParam = in.createIntArray();
         mLength = in.readInt();

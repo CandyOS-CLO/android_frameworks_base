@@ -187,6 +187,7 @@ public class CarrierConfigManager {
      *
      * @hide
      */
+    @Hide
     public static final String ACTION_ESSENTIAL_RECORDS_LOADED =
             "org.codeaurora.intent.action.ESSENTIAL_RECORDS_LOADED";
 
@@ -279,6 +280,7 @@ public class CarrierConfigManager {
      * By default this value is true.
      * @hide
      */
+    @Hide
     public static final String KEY_CALL_FORWARDING_WHEN_NOT_LOGGED_IN_SUPPORTED_BOOL =
             "call_forwarding_when_not_logged_in_supported_bool";
 
@@ -940,6 +942,7 @@ public class CarrierConfigManager {
      * non-DDS signal strength on status bar.
      * @hide
      */
+    @Hide
     public static final String KEY_CARRIER_CROSS_SIM_DISPLAY_SIGNAL_STRENGTH_BOOL =
             "carrier_cross_sim_display_signal_strength";
 
@@ -990,6 +993,7 @@ public class CarrierConfigManager {
      * By default, it is assumed that WFC does not support "ims preferred".
      * @hide
      */
+    @Hide
     public static final String KEY_CARRIER_WFC_SUPPORTS_IMS_PREFERRED_BOOL =
             "carrier_wfc_supports_ims_preferred_bool";
 
@@ -1140,6 +1144,7 @@ public class CarrierConfigManager {
      * Flag indicating whether VT tty is supported
      * @hide
      */
+    @Hide
     public static final String KEY_CARRIER_VT_TTY_SUPPORT_BOOL =
             "carrier_vt_tty_support_bool";
 
@@ -1751,6 +1756,7 @@ public class CarrierConfigManager {
      *
      * @hide
      */
+    @Hide
     public static final String KEY_HIDE_ENABLED_5G_BOOL = "hide_enabled_5g_bool";
 
     /**
@@ -11805,6 +11811,7 @@ public class CarrierConfigManager {
      * in a conference with multi anchors.
      * @hide
      */
+    @Hide
     public static final String KEY_CARRIER_SUPPORTS_MULTIANCHOR_CONFERENCE =
             "carrier_supports_multianchor_conference";
 
@@ -11815,6 +11822,7 @@ public class CarrierConfigManager {
      *
      * @hide
      */
+    @Hide
     public static final String KEY_MULTI_APN_ARRAY_FOR_SAME_GID = "multi_apn_array_for_same_gid";
 
     /**
@@ -11822,6 +11830,7 @@ public class CarrierConfigManager {
      *
      * @hide
      */
+    @Hide
     public static final String KEY_REQUIRE_APN_FILTERING_WITH_RADIO_CAPABILITY =
             "require_apn_filtering_with_radio_capability_bool";
 
@@ -11834,6 +11843,7 @@ public class CarrierConfigManager {
      *
      * @hide
      */
+    @Hide
     public static final String KEY_USE_SMS_CALLBACK_MODE_BOOL =
             "use_sms_callback_mode_bool";
 
@@ -11844,6 +11854,7 @@ public class CarrierConfigManager {
      *
      * @hide
      */
+    @Hide
     public static final String KEY_NR_ULTRA_WIDEBAND_ICON_SIB2_VALUE =
             "5g_ultra_wideband_icon_sib2_value";
 
@@ -11852,6 +11863,7 @@ public class CarrierConfigManager {
      *
      * @hide
      */
+    @Hide
     public static final String KEY_NR_ULTRA_WIDEBAND_ICON_MIN_BANDWIDTH_VALUE =
             "5g_ultra_wideband_icon_min_bandwidth_value";
 
@@ -11861,6 +11873,7 @@ public class CarrierConfigManager {
      *
      * @hide
      */
+    @Hide
     public static final String KEY_NR_ULTRA_WIDEBAND_ICON_MIN_BANDWIDTH_MODE =
             "5g_ultra_wideband_icon_min_bandwidth_mode";
 
@@ -11871,6 +11884,7 @@ public class CarrierConfigManager {
      *
      * @hide
      */
+    @Hide
     public static final String KEY_NR_ULTRA_WIDEBAND_ICON_REFRESH_TIMER_MAP =
             "5g_ultra_wideband_icon_refresh_timer_map";
 
@@ -11880,6 +11894,7 @@ public class CarrierConfigManager {
      *
      * @hide
      */
+    @Hide
     public static final String KEY_NR_ULTRA_WIDEBAND_ICON_NSA_BAND_MODE =
             "5g_ultra_wideband_icon_nsa_band_mode";
 
@@ -11890,6 +11905,7 @@ public class CarrierConfigManager {
      *
      * @hide
      */
+    @Hide
     public static final String KEY_NR_ULTRA_WIDEBAND_ICON_NSA_BAND_ARRAY =
             "5g_ultra_wideband_icon_nsa_band_array";
 
@@ -11899,6 +11915,7 @@ public class CarrierConfigManager {
      *
      * @hide
      */
+    @Hide
     public static final String KEY_NR_ULTRA_WIDEBAND_ICON_SA_BAND_MODE =
             "5g_ultra_wideband_icon_sa_band_mode";
 
@@ -11909,6 +11926,7 @@ public class CarrierConfigManager {
      *
      * @hide
      */
+    @Hide
     public static final String KEY_NR_ULTRA_WIDEBAND_ICON_SA_BAND_ARRAY =
             "5g_ultra_wideband_icon_sa_band_array";
 
@@ -11917,6 +11935,7 @@ public class CarrierConfigManager {
      *
      * @hide
      */
+    @Hide
     public static final String KEY_CS_SMS_IN_CIWLAN_ONLY_MODE = "cs_sms_in_ciwlan_only_mode";
 
     /**
@@ -12326,6 +12345,7 @@ public class CarrierConfigManager {
      *
      * @hide
      */
+    @Hide
     public static final String KEY_SHOW_TURBO_DSDA_ICON = "show_turbo_dsda_icon";
 
 
@@ -12338,6 +12358,7 @@ public class CarrierConfigManager {
      * @see TelephonyManager NETWORK_TYPE_*
      * @hide
      */
+    @Hide
     public static final String KEY_DATA_LINGER_TIMER_ALLOWED_DATA_NETWORK_TYPES
             = "data_linger_timer_allowed_data_network_types";
 
@@ -12352,6 +12373,7 @@ public class CarrierConfigManager {
      *
      * @hide
      */
+    @Hide
     public static final String KEY_SHOW_NARROWBAND_TERRESTRIAL_NETWORK_SETTING_BOOL =
             "show_narrowband_terrestrial_network_setting_bool";
 
@@ -12365,6 +12387,7 @@ public class CarrierConfigManager {
      *
      * @hide
      */
+    @Hide
     public static final String KEY_USE_NARROWBAND_TERRESTRIAL_NETWORK_BOOL =
             "use_narrowband_terrestrial_network_bool";
 

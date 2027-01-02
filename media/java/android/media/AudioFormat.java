@@ -518,39 +518,48 @@ public final class AudioFormat implements Parcelable {
     /** Audio data format: AMRNB
      * @hide
      * */
+    @Hide
     public static final int ENCODING_AMRNB = 100;
     /** Audio data format: AMRWB
      * @hide
      * */
+    @Hide
     public static final int ENCODING_AMRWB = 101;
     /** Audio data format: EVRC
      * @hide
      * */
+    @Hide
     public static final int ENCODING_EVRC = 102;
     /** Audio data format: EVRCB
      * @hide
      * */
+    @Hide
     public static final int ENCODING_EVRCB = 103;
     /** Audio data format: EVRCWB
      * @hide
      * */
+    @Hide
     public static final int ENCODING_EVRCWB = 104;
     /** Audio data format: EVRCNW
      * @hide
      * */
+    @Hide
     public static final int ENCODING_EVRCNW = 105;
 // QTI_END: 2018-02-19: Audio: add support for extended formats
     /** Audio data format: AAC ADTS LC compressed
      * @hide
     */
+    @Hide
     public static final int ENCODING_AAC_ADTS_LC = 106;
     /** Audio data format: AAC ADTS HE V1 compressed
      * @hide
     */
+    @Hide
     public static final int ENCODING_AAC_ADTS_HE_V1 = 107;
     /** Audio data format: AAC ADTS HE V2 compressed
      * @hide
     */
+    @Hide
     public static final int ENCODING_AAC_ADTS_HE_V2 = 108;
     @Hide
     public static String toLogFriendlyEncoding(int enc) {

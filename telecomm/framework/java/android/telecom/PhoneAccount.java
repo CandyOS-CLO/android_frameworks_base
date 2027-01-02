@@ -552,6 +552,7 @@ public final class PhoneAccount implements Parcelable {
      * To avoid conflict with AOSP changes, setting it to a large value.
      * @hide
      */
+    @Hide
     public static final int CAPABILITY_DOWNGRADE_RTT = 0x40000000;
 
     /**

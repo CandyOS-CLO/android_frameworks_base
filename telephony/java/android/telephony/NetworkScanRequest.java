@@ -100,22 +100,27 @@ public final class NetworkScanRequest implements Parcelable {
 // QTI_BEGIN: 2022-09-11: Telephony: CAG and SNPN feature
     /** Invalid access mode */
     /** @hide */
+    @Hide
     public static final int ACCESS_MODE_INVALID = 0;
 
     /** PLMN access mode */
     /** @hide */
+    @Hide
     public static final int ACCESS_MODE_PLMN = 1;
 
     /** SNPN access mode */
     /** @hide */
+    @Hide
     public static final int ACCESS_MODE_SNPN = 2;
 
     /** PLMN and CAG search */
     /** @hide */
+    @Hide
     public static final int SEARCH_TYPE_PLMN_AND_CAG = 0;
 
     /** PLMN search*/
     /** @hide */
+    @Hide
     public static final int SEARCH_TYPE_PLMN_ONLY = 1;
 
 // QTI_END: 2022-09-11: Telephony: CAG and SNPN feature
@@ -220,6 +225,7 @@ public final class NetworkScanRequest implements Parcelable {
 
 // QTI_BEGIN: 2022-09-11: Telephony: CAG and SNPN feature
     /** @hide */
+    @Hide
     public NetworkScanRequest(int scanType, RadioAccessSpecifier[] specifiers,
                     int searchPeriodicity,
                     int maxSearchTime,
@@ -282,12 +288,14 @@ public final class NetworkScanRequest implements Parcelable {
 // QTI_BEGIN: 2022-09-11: Telephony: CAG and SNPN feature
     /** Returns the access mode */
     /** @hide */
+    @Hide
     public int getAccessMode() {
         return mAccessMode;
     }
 
     /** Returns the search type */
     /** @hide */
+    @Hide
     public int getSearchType() {
         return mSearchType;
     }

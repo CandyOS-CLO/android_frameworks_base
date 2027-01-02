@@ -17,6 +17,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 /**
@@ -24,6 +25,7 @@ import android.annotation.NonNull;
  *
  * @hide
  */
+@Hide
 public final class PatternHe extends VibrationEffect implements Parcelable {
     public static final @NonNull Parcelable.Creator<PatternHe> CREATOR =
             new Parcelable.Creator<>() {
@@ -53,6 +55,7 @@ public final class PatternHe extends VibrationEffect implements Parcelable {
      * @param in The Parcel to read from
      * @hide
      */
+    @Hide
     public PatternHe(@NonNull Parcel in) {
         mPatternInfo = in.createIntArray();
         mLooper = in.readInt();

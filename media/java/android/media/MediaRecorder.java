@@ -648,9 +648,11 @@ public class MediaRecorder implements AudioRouting,
 
 // QTI_BEGIN: 2018-02-19: Audio: add support for extended formats
         /** @hide QCP file format */
+        @Hide
         public static final int QCP = 20;
 
         /** @hide WAVE media file format*/
+        @Hide
         public static final int WAVE = 21;
 // QTI_END: 2018-02-19: Audio: add support for extended formats
     };
@@ -700,15 +702,20 @@ public class MediaRecorder implements AudioRouting,
         public static final int HE_AAC_PS = 8;
 // QTI_BEGIN: 2018-02-19: Audio: add support for extended formats
         /** @hide EVRC audio codec */
+        @Hide
         public static final int EVRC = 10;
         /** @hide QCELP audio codec */
+        @Hide
         public static final int QCELP = 11;
         /** @hide Linear PCM audio codec */
+        @Hide
         public static final int LPCM = 12;
 // QTI_END: 2018-02-19: Audio: add support for extended formats
         /** @hide MPEGH audio codec */
+        @Hide
         public static final int MPEGH = 13;
         /** @hide High Efficiency AAC V2 (HE-AAC V2) audio codec */
+        @Hide
         public static final int HE_AAC_V2 = 14;
 
     }

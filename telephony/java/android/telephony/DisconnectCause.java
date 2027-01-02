@@ -381,110 +381,158 @@ public final class DisconnectCause {
     public static final int UNWANTED = 83;
 
     /** @hide */
+    @Hide
     public static final int BEARER_CAPABILITY_UNAVAILABLE = 131;
     /** @hide */
+    @Hide
     public static final int SERVICE_OPTION_NOT_AVAILABLE = 84;
     /** @hide */
+    @Hide
     public static final int BEARER_SERVICE_NOT_IMPLEMENTED = 85;
     /** @hide */
+    @Hide
     public static final int REQUESTED_FACILITY_NOT_IMPLEMENTED = 86;
     /** @hide */
+    @Hide
     public static final int ONLY_DIGITAL_INFORMATION_BEARER_AVAILABLE = 87;
     /** @hide */
+    @Hide
     public static final int SERVICE_OR_OPTION_NOT_IMPLEMENTED = 88;
     /** @hide */
+    @Hide
     public static final int INVALID_TRANSACTION_IDENTIFIER = 89;
     /** @hide */
+    @Hide
     public static final int USER_NOT_MEMBER_OF_CUG = 90;
     /** @hide */
+    @Hide
     public static final int INCOMPATIBLE_DESTINATION = 91;
     /** @hide */
+    @Hide
     public static final int INVALID_TRANSIT_NW_SELECTION = 92;
     /** @hide */
+    @Hide
     public static final int SEMANTICALLY_INCORRECT_MESSAGE = 93;
     /** @hide */
+    @Hide
     public static final int INVALID_MANDATORY_INFORMATION = 94;
     /** @hide */
+    @Hide
     public static final int MESSAGE_TYPE_NON_IMPLEMENTED = 95;
     /** @hide */
+    @Hide
     public static final int MESSAGE_TYPE_NOT_COMPATIBLE_WITH_PROTOCOL_STATE = 96;
     /** @hide */
+    @Hide
     public static final int INFORMATION_ELEMENT_NON_EXISTENT = 97;
     /** @hide */
+    @Hide
     public static final int CONDITIONAL_IE_ERROR = 98;
     /** @hide */
+    @Hide
     public static final int MESSAGE_NOT_COMPATIBLE_WITH_PROTOCOL_STATE = 99;
     /** @hide */
+    @Hide
     public static final int RECOVERY_ON_TIMER_EXPIRED = 100;
     /** @hide */
+    @Hide
     public static final int PROTOCOL_ERROR_UNSPECIFIED = 101;
     /** @hide */
+    @Hide
     public static final int INTERWORKING_UNSPECIFIED = 102;
     /** @hide */
+    @Hide
     public static final int LOCAL_LOW_BATTERY = 103;
     /** @hide */
+    @Hide
     public static final int NO_CIRCUIT_AVAIL = 104;
     /** @hide */
+    @Hide
     public static final int NO_ROUTE_TO_DESTINATION = 105;
     /** @hide */
+    @Hide
     public static final int OPERATOR_DETERMINED_BARRING = 106;
     /** @hide */
+    @Hide
     public static final int CALL_FAIL_NO_USER_RESPONDING = 107;
     /** @hide */
+    @Hide
     public static final int CALL_FAIL_NO_ANSWER_FROM_USER = 108;
     /** @hide */
+    @Hide
     public static final int CALL_FAIL_DESTINATION_OUT_OF_ORDER = 109;
     /** @hide */
+    @Hide
     public static final int BEARER_CAPABILITY_NOT_AUTHORIZED = 110;
     /** @hide */
+    @Hide
     public static final int CHANNEL_UNACCEPTABLE = 111;
     /** @hide */
+    @Hide
     public static final int CALL_REJECTED = 112;
     /** @hide */
+    @Hide
     public static final int NUMBER_CHANGED = 113;
     /** @hide */
+    @Hide
     public static final int PREEMPTION = 114;
     /** @hide */
+    @Hide
     public static final int FACILITY_REJECTED = 115;
     /** @hide */
+    @Hide
     public static final int RESP_TO_STATUS_ENQUIRY = 116;
     /** @hide */
+    @Hide
     public static final int NETWORK_OUT_OF_ORDER = 117;
     /** @hide */
+    @Hide
     public static final int TEMPORARY_FAILURE = 118;
     /** @hide */
+    @Hide
     public static final int SWITCHING_EQUIPMENT_CONGESTION = 119;
     /** @hide */
+    @Hide
     public static final int ACCESS_INFORMATION_DISCARDED = 120;
     /** @hide */
+    @Hide
     public static final int REQUESTED_CIRCUIT_OR_CHANNEL_NOT_AVAILABLE = 121;
     /** @hide */
+    @Hide
     public static final int RESOURCES_UNAVAILABLE_OR_UNSPECIFIED = 122;
     /** @hide */
+    @Hide
     public static final int QOS_UNAVAILABLE = 123;
     /** @hide */
+    @Hide
     public static final int REQUESTED_FACILITY_NOT_SUBSCRIBED = 124;
 
     /**
      * call failed due to LTE to 3G/2G handover not feasible
      * @hide
      */
+    @Hide
     public static final int HO_NOT_FEASIBLE = 125;
     /** @hide */
+    @Hide
     public static final int NON_SELECTED_USER_CLEARING = 126;
     /** @hide */
+    @Hide
     public static final int CONCURRENT_CALLS_NOT_POSSIBLE = 127;
 
     /**
      * Call failed due to device being in Secure Mode
      */
     /** @hide */
+    @Hide
     public static final int SECURE_MODE = 128;
 
     /** @hide */
+    @Hide
     public static final int INCOMING_CALLS_BARRED_WITHIN_CUG = 129;
 
     /** @hide */
+    @Hide
     public static final int NARROWBAND_TERRESTRIAL_NETWORK = 130;
 
     //*********************************************************************************************
@@ -502,12 +550,14 @@ public final class DisconnectCause {
      * Smallest valid value for call disconnect codes.
      * @hide
      */
+    @Hide
     public static final int MINIMUM_VALID_VALUE = NOT_DISCONNECTED;
 
     /**
      * Largest valid value for call disconnect codes.
      * @hide
      */
+    @Hide
     public static final int MAXIMUM_VALID_VALUE = NARROWBAND_TERRESTRIAL_NETWORK;
 
     /** Private constructor to avoid class instantiation. */

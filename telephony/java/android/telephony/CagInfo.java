@@ -5,6 +5,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -16,6 +17,7 @@ import java.util.Objects;
  * Holds the CAG information.
  * @hide
  */
+@Hide
 public final class CagInfo implements Parcelable {
 
     /**
@@ -39,6 +41,7 @@ public final class CagInfo implements Parcelable {
      * Returns the name of CAG cell.
      * @hide
      */
+    @Hide
     public String getCagName() {
         return mCagName;
     }
@@ -47,6 +50,7 @@ public final class CagInfo implements Parcelable {
      * Returns the CAG ID of CAG cell.
      * @hide
      */
+    @Hide
     public long getCagId() {
         return mCagId;
     }
@@ -57,6 +61,7 @@ public final class CagInfo implements Parcelable {
      * TRUE – PLMN is CAG only access.
      * @hide
      */
+    @Hide
     public boolean getCagOnlyAccess() {
         return mCagOnlyAccess;
     }
@@ -67,11 +72,13 @@ public final class CagInfo implements Parcelable {
      * TRUE – [PLMN, CAG_ID] combination is present.
      * @hide
      */
+    @Hide
     public boolean getCagInAllowedList() {
         return mCagInAllowedList;
     }
 
     /** @hide */
+    @Hide
     public CagInfo() {
         mCagName = new String();
         mCagId = UNAVAILABLE_LONG;
@@ -88,6 +95,7 @@ public final class CagInfo implements Parcelable {
      * @param mCagInAllowedList Indicates the presence of [PLMN, CAG_ID] combination.
      * @hide
      */
+    @Hide
     public CagInfo(String cagName, long cagId, boolean cagOnlyAccess, boolean cagInAllowedList) {
         mCagName = cagName;
         mCagId = cagId;

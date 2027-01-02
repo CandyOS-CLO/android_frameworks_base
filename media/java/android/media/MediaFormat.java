@@ -192,6 +192,7 @@ public final class MediaFormat {
     * MV-HEVC mimetype
     * @hide
     */
+    @Hide
     public static final String MIMETYPE_VIDEO_MVHEVC = "video/x-mvhevc";
 
     public static final String MIMETYPE_AUDIO_AMR_NB = "audio/3gpp";

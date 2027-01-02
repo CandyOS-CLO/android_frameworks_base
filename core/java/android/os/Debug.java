@@ -1160,6 +1160,7 @@ public final class Debug
      * This class is used to retrieved process allocated dma buffer
      * @hide
      */
+    @Hide
     public static class DmaBuffer{
         public long inode;
         public long size;
@@ -3105,6 +3106,7 @@ public final class Debug
      *
      * @hide
      */
+    @Hide
     public static native boolean getProcfsDmaBuffer(List<DmaBuffer> bufs);
 
     /**
@@ -3112,6 +3114,7 @@ public final class Debug
      *
      * @hide
      */
+    @Hide
     public static native String getPidComm(int pid);
 
 }

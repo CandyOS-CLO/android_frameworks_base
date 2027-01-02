@@ -303,6 +303,7 @@ public class DownloadManager {
      *
      * @hide
      */
+    @Hide
     public final static int PAUSED_MANUAL = 5;
 
     /**
@@ -1309,6 +1310,7 @@ public class DownloadManager {
      * @return the number of downloads actually updated
      * @hide
      */
+    @Hide
     public int pauseDownload(long id) {
         ContentValues values = new ContentValues();
         values.put(Downloads.Impl.COLUMN_STATUS, Downloads.Impl.STATUS_PAUSED_MANUAL);
@@ -1323,6 +1325,7 @@ public class DownloadManager {
      * @return the number of downloads actually updated
      * @hide
      */
+    @Hide
     public int resumeDownload(long id) {
         ContentValues values = new ContentValues();
         values.put(Downloads.Impl.COLUMN_STATUS, Downloads.Impl.STATUS_RUNNING);

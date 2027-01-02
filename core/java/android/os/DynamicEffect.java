@@ -17,6 +17,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.text.TextUtils;
@@ -53,6 +54,7 @@ public final class DynamicEffect extends VibrationEffect implements Parcelable {
      * @param in The Parcel to read from
      * @hide
      */
+    @Hide
     public DynamicEffect(@NonNull Parcel in) {
         // The current implementation doesn't read anything from the parcel
         // This constructor is kept for compatibility
@@ -107,6 +109,7 @@ public final class DynamicEffect extends VibrationEffect implements Parcelable {
     /**
      * @hide
      */
+    @Hide
     @Override
     public boolean areVibrationFeaturesSupported(@NonNull VibratorInfo vibratorInfo) {
         return false;
@@ -119,6 +122,7 @@ public final class DynamicEffect extends VibrationEffect implements Parcelable {
      * @return This effect instance
      * @hide
      */
+    @Hide
     public DynamicEffect resolve(int defaultAmplitude) {
         return this;
     }
@@ -130,6 +134,7 @@ public final class DynamicEffect extends VibrationEffect implements Parcelable {
      * @return This effect instance
      * @hide
      */
+    @Hide
     public DynamicEffect scale(float scaleFactor) {
         return this;
     }
@@ -190,6 +195,7 @@ public final class DynamicEffect extends VibrationEffect implements Parcelable {
     /**
      * @hide
      */
+    @Hide
     @Override
     public VibrationEffect applyAdaptiveScale(float scaleFactor) {
         return null;
@@ -198,6 +204,7 @@ public final class DynamicEffect extends VibrationEffect implements Parcelable {
     /**
      * @hide
      */
+    @Hide
     @Override
     public VibrationEffect applyEffectStrength(int effectStrength) {
         return null;

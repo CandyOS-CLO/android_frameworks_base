@@ -16,6 +16,7 @@
 
 package android.hardware.display;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.annotation.SystemService;
 import android.os.RemoteException;
@@ -25,6 +26,7 @@ import android.os.RemoteException;
  * @author Rituj Beniwal
  * @hide
  */
+@Hide
 @SystemService(Context.DC_DIM_SERVICE)
 public class DcDimmingManager {
     private static final String TAG = "DcDimmingManager";
@@ -42,6 +44,7 @@ public class DcDimmingManager {
      * Set the DC Dimming mode
      * @hide
      */
+    @Hide
     public void setAutoMode(int mode) {
         if (mService != null) {
             try {
@@ -56,6 +59,7 @@ public class DcDimmingManager {
      * Get the DC Dimming mode
      * @hide
      */
+    @Hide
     public int getAutoMode() {
         if (mService != null) {
             try {
@@ -71,6 +75,7 @@ public class DcDimmingManager {
      * Whether the DC Dimming service is available
      * @hide
      */
+    @Hide
     public boolean isAvailable() {
         if (mService != null) {
             try {
@@ -86,6 +91,7 @@ public class DcDimmingManager {
      * Enable or disable DC Dimming
      * @hide
      */
+    @Hide
     public void setDcDimming(boolean enable) {
         if (mService != null) {
             try {
@@ -100,6 +106,7 @@ public class DcDimmingManager {
      * Whether DC Dimming is enabled currently
      * @hide
      */
+    @Hide
     public boolean isDcDimmingOn() {
         if (mService != null) {
             try {

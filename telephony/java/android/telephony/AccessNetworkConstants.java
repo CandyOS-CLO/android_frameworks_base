@@ -133,6 +133,7 @@ public final class AccessNetworkConstants {
          * Converts from RadioAccessNetworks in HAL to AccessNetworkType in frameworks.
          * @hide
          */
+        @Hide
         public static int convertRanToAnt(int ran) {
             switch (ran) {
                 case RadioAccessNetworks.GERAN:

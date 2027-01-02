@@ -943,6 +943,7 @@ public final class ImsReasonInfo implements Parcelable {
      *
      * @hide
      */
+    @Hide
     public static final int CODE_CONCURRENT_CALLS_NOT_POSSIBLE = 3002;
 
 // QTI_END: 2021-08-12: Telephony: IMS: Add support for additional call information

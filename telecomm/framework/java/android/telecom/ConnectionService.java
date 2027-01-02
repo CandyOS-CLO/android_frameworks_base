@@ -2966,6 +2966,7 @@ public abstract class ConnectionService extends Service {
      * @param rttTextStream The RTT text stream.
      * @hide
      */
+    @Hide
     public void onStartRtt(@NonNull Conference conference,
             @NonNull Connection.RttTextStream rttTextStream) {
         Log.i(this, "startRtt called on a conference.");
@@ -2990,6 +2991,7 @@ public abstract class ConnectionService extends Service {
      * @param conference The conference.
      * @hide
      */
+    @Hide
     public void onStopRtt(@NonNull Conference conference) {
         Log.i(this, "stopRtt called on a conference.");
         if (mVendorExt != null) {
@@ -4028,6 +4030,7 @@ public abstract class ConnectionService extends Service {
     }
 
     /** @hide */
+    @Hide
     public interface VendorExt {
         void answer(@NonNull String callId);
         void answerVideo(@NonNull String callId, int videoState);
@@ -4037,17 +4040,20 @@ public abstract class ConnectionService extends Service {
     }
 
     /** @hide */
+    @Hide
     public void setVendorExt(@NonNull VendorExt hook) {
         mVendorExt = hook;
     }
 
     /** @hide */
+    @Hide
     public void answerBase(String callId) {
         Log.i(this, "answerBase %s", callId);
         answer(callId);
     }
 
     /** @hide */
+    @Hide
     public void answerVideoBase(String callId, int videoState) {
         Log.i(this, "answerVideoBase %s, videoState: %s", callId, videoState);
         answerVideo(callId, videoState);

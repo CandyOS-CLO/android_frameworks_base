@@ -1255,6 +1255,7 @@ public final class Settings {
      * Output: Nothing.
      * @hide
      */
+    @Hide
     @SdkConstant(SdkConstantType.ACTIVITY_INTENT_ACTION)
     public static final String ACTION_DC_DIMMING_SETTINGS =
             "android.settings.DC_DIMMING_SETTINGS";
@@ -5560,6 +5561,7 @@ public final class Settings {
          *   1 - On
          * @hide
          */
+        @Hide
         public static final String DC_DIMMING_AUTO_MODE = "dc_dimming_auto_mode";
 
         /**
@@ -5568,6 +5570,7 @@ public final class Settings {
          *   1 - On
          * @hide
          */
+        @Hide
         public static final String DC_DIMMING_STATE = "dc_dimming_state";
 
         /**
@@ -6790,6 +6793,7 @@ public final class Settings {
          *    1 - Show icon
          * @hide
          */
+        @Hide
         public static final String SHOW_BATTERY_ICON = "status_bar_show_battery_icon";
 
         /**
@@ -6827,12 +6831,14 @@ public final class Settings {
          * The value is boolean (1 or 0).
          * @hide
          */
+        @Hide
         public static final String CHARGING_CONTROL_ENABLED = "charging_control_enabled";
 
         /**
          * Charging control mode, one of AUTO (1; default), CUSTOM (2), or LIMIT (3).
          * @hide
          */
+        @Hide
         public static final String CHARGING_CONTROL_MODE = "charging_control_mode";
 
         /**
@@ -6840,6 +6846,7 @@ public final class Settings {
          * The value is represented as seconds from midnight.
          * @hide
          */
+        @Hide
         public static final String CHARGING_CONTROL_START_TIME = "charging_control_start_time";
 
         /**
@@ -6847,18 +6854,21 @@ public final class Settings {
          * The value is represented as seconds from midnight.
          * @hide
          */
+        @Hide
         public static final String CHARGING_CONTROL_TARGET_TIME = "charging_control_target_time";
 
         /**
          * Limit to stop charging.
          * @hide
          */
+        @Hide
         public static final String CHARGING_CONTROL_LIMIT = "charging_control_charging_limit";
 
         /**
          * Fast charging mode.
          * @hide
          */
+        @Hide
         public static final String FAST_CHARGE_MODE = "fast_charge_mode";
 
         /**
@@ -6921,12 +6931,14 @@ public final class Settings {
          *   1 = enabled
          * @hide
          */
+        @Hide
         public static final String ADAPTIVE_PLAYBACK_ENABLED = "adaptive_playback_enabled";
 
         /**
          * Adaptive playback's timeout in ms
          * @hide
          */
+        @Hide
         public static final String ADAPTIVE_PLAYBACK_TIMEOUT = "adaptive_playback_timeout";
 
         /**
@@ -6940,6 +6952,7 @@ public final class Settings {
          * Whether or not volume button music controls should be enabled to seek media tracks
          * @hide
          */
+        @Hide
         public static final String VOLBTN_MUSIC_CONTROLS = "volbtn_music_controls";
 
         /**
@@ -6949,11 +6962,13 @@ public final class Settings {
          * @author Carlo Savignano
          * @hide
          */
+        @Hide
         public static final String POCKET_JUDGE = "pocket_judge";
 
         /**
          * @hide
          */
+        @Hide
         public static final String SCREENSHOT_SHUTTER_SOUND = "screenshot_shutter_sound";
 
         /**
@@ -6965,6 +6980,7 @@ public final class Settings {
          * 4: da-dzzz-da
          * @hide
          */
+        @Hide
         public static final String RINGTONE_VIBRATION_PATTERN = "ringtone_vibration_pattern";
 
         /**
@@ -6975,114 +6991,133 @@ public final class Settings {
          * 3: da-da
          * @hide
          */
+        @Hide
         public static final String NOTIFICATION_VIBRATION_PATTERN = "notification_vibration_pattern";
 
         /**
          * Controls whether gestures are enabled.
          * @hide
          */
+        @Hide
         public static final String GESTURES_ENABLED = "gestures_enabled";
 
         /**
          * Controls whether double tap to wake is enabled.
          * @hide
          */
+        @Hide
         public static final String GESTURE_DOUBLE_TAP = "gesture_double_tap";
 
         /**
          * Controls whether single tap to wake is enabled.
          * @hide
          */
+        @Hide
         public static final String GESTURE_SINGLE_TAP = "gesture_single_tap";
 
         /**
          * Controls whether draw V gesture is enabled.
          * @hide
          */
+        @Hide
         public static final String GESTURE_DRAW_V = "gesture_draw_v";
 
         /**
          * Controls whether draw inverse V gesture is enabled.
          * @hide
          */
+        @Hide
         public static final String GESTURE_DRAW_INVERSE_V = "gesture_draw_inverse_v";
 
         /**
          * Controls whether draw O gesture is enabled.
          * @hide
          */
+        @Hide
         public static final String GESTURE_DRAW_O = "gesture_draw_o";
 
         /**
          * Controls whether draw M gesture is enabled.
          * @hide
          */
+        @Hide
         public static final String GESTURE_DRAW_M = "gesture_draw_m";
 
         /**
          * Controls whether draw W gesture is enabled.
          * @hide
          */
+        @Hide
         public static final String GESTURE_DRAW_W = "gesture_draw_w";
 
         /**
          * Controls whether draw S gesture is enabled.
          * @hide
          */
+        @Hide
         public static final String GESTURE_DRAW_S = "gesture_draw_s";
 
         /**
          * Controls whether draw arrow left gesture is enabled.
          * @hide
          */
+        @Hide
         public static final String GESTURE_DRAW_ARROW_LEFT = "gesture_draw_arrow_left";
 
         /**
          * Controls whether draw arrow right gesture is enabled.
          * @hide
          */
+        @Hide
         public static final String GESTURE_DRAW_ARROW_RIGHT = "gesture_draw_arrow_right";
 
         /**
          * Controls whether one finger swipe up gesture is enabled.
          * @hide
          */
+        @Hide
         public static final String GESTURE_ONE_FINGER_SWIPE_UP = "gesture_one_finger_swipe_up";
 
         /**
          * Controls whether one finger swipe right gesture is enabled.
          * @hide
          */
+        @Hide
         public static final String GESTURE_ONE_FINGER_SWIPE_RIGHT = "gesture_one_finger_swipe_right";
 
         /**
          * Controls whether one finger swipe down gesture is enabled.
          * @hide
          */
+        @Hide
         public static final String GESTURE_ONE_FINGER_SWIPE_DOWN = "gesture_one_finger_swipe_down";
 
         /**
          * Controls whether one finger swipe left gesture is enabled.
          * @hide
          */
+        @Hide
         public static final String GESTURE_ONE_FINGER_SWIPE_LEFT = "gesture_one_finger_swipe_left";
 
         /**
          * Controls whether two finger swipe gesture is enabled.
          * @hide
          */
+        @Hide
         public static final String GESTURE_TWO_FINGER_SWIPE = "gesture_two_finger_swipe";
 
         /**
          * Whether the torch launch gesture when the screen is off should be enabled.
          * @hide
          */
+        @Hide
         public static final String TORCH_POWER_BUTTON_GESTURE = "torch_power_button_gesture";
 
         /**
          * Whether to enable smart 5G mode
          * @hide
          */
+        @Hide
         public static final String SMART_5G = "smart_5g";
 
         /**
@@ -7090,6 +7125,7 @@ public final class Settings {
          * 0 = 0ff, 1 = on
          * @hide
          */
+        @Hide
         public static final String LOCKSCREEN_PIN_SCRAMBLE_LAYOUT = "lockscreen_scramble_pin_layout";
 
         /**
@@ -12612,30 +12648,35 @@ public final class Settings {
          * Display color balance for the red channel, from 0 to 255.
          * @hide
          */
+        @Hide
         public static final String DISPLAY_COLOR_BALANCE_RED = "display_color_balance_red";
 
         /**
          * Display color balance for the green channel, from 0 to 255.
          * @hide
          */
+        @Hide
         public static final String DISPLAY_COLOR_BALANCE_GREEN = "display_color_balance_green";
 
         /**
          * Display color balance for the blue channel, from 0 to 255.
          * @hide
          */
+        @Hide
         public static final String DISPLAY_COLOR_BALANCE_BLUE = "display_color_balance_blue";
 
         /**
          * Display color temperature in Kelvin, from 3000 to 9000, defaults to 6500.
          * @hide
          */
+        @Hide
         public static final String DISPLAY_COLOR_TEMPERATURE = "display_color_temperature";
 
         /**
          * Display color saturation in int, from 0 to 200, defaults to 100.
          * @hide
          */
+        @Hide
         public static final String DISPLAY_COLOR_SATURATION = "display_color_saturation";
 
         /**
@@ -14175,6 +14216,7 @@ public final class Settings {
          * Whether to show ambient instead of waking for the tap gesture
          * @hide
          */
+        @Hide
         public static final String DOZE_TAP_GESTURE_AMBIENT = "doze_tap_gesture_ambient";
 
         /**
@@ -14182,18 +14224,21 @@ public final class Settings {
          * Do note quick pickup (device sensor) is already configured to do that
          * @hide
          */
+        @Hide
         public static final String DOZE_PICK_UP_GESTURE_AMBIENT = "doze_pick_up_gesture_ambient";
 
         /**
          * Whether to enable DOZE only when charging
          * @hide
          */
+        @Hide
         public static final String DOZE_ON_CHARGE = "doze_on_charge";
 
         /**
          * boolean value. toggles swipe up hint in gestural nav mode
          * @hide
          */
+        @Hide
         public static final String NAVIGATION_BAR_HINT = "navigation_bar_hint";
 
 
@@ -15617,6 +15662,7 @@ public final class Settings {
         * (0 = disabled, 1 = enabled)
         * @hide
         */
+        @Hide
         @Readable
         public static final String SMART_DDS_SWITCH = "smart_dds_switch";
 

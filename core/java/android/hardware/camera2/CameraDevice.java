@@ -260,6 +260,7 @@ public abstract class CameraDevice implements AutoCloseable {
             throws CameraAccessException;
 
     /** @hide */
+    @Hide
     public abstract void setVendorStreamConfigMode(int index)
             throws CameraAccessException;
 

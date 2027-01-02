@@ -129,24 +129,28 @@ public class VideoProfile implements Parcelable {
      * Video transmission is enabled for alternate stream
      * @hide
      */
+    @Hide
     public static final int STATE_ALT_TX_ENABLED = 0x8;
 
     /**
      * Video reception is enabled for alternate stream
      * @hide
      */
+    @Hide
     public static final int STATE_ALT_RX_ENABLED = 0x10;
 
     /**
      * Video signal is bi-directional for alternate stream
      * @hide
      */
+    @Hide
     public static final int STATE_ALT_BIDIRECTIONAL = STATE_ALT_TX_ENABLED | STATE_ALT_RX_ENABLED;
 
     /**
      * Video signal is bi-directional for main and alternate stream
      * @hide
      */
+    @Hide
     public static final int STATE_DUAL_BIDIRECTIONAL =
             STATE_BIDIRECTIONAL | STATE_ALT_BIDIRECTIONAL;
 

@@ -351,16 +351,22 @@ public class AudioSystem
     public static final int AUDIO_FORMAT_OPUS_HI_RES    = 0x08000001;
     /** @hide */
 
+    @Hide
     public static final int AUDIO_FORMAT_CELT           = 0x26000000;
     /** @hide */
+    @Hide
     public static final int AUDIO_FORMAT_APTX_ADAPTIVE  = 0x27000000;
     /** @hide */
+    @Hide
     public static final int AUDIO_FORMAT_APTX_TWSP      = 0x2A000000;
     /** @hide */
+    @Hide
     public static final int VX_AUDIO_FORMAT_APTX_ADAPTIVE_QLEA       = 0x30000000;
     /** @hide */
+    @Hide
     public static final int AUDIO_FORMAT_APTX_ADAPTIVE_R4            = 0x31000000;
     /** @hide */
+    @Hide
     public static final int AUDIO_FORMAT_APTX_ADAPTIVE_PLUS          = 0x35000000;
 
     // 40-bit Bluetooth ASCS codec IDs for LE audio (Coding_Format | Company_ID | Vendor_Codec_ID)

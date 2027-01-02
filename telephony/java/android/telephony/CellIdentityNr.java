@@ -118,6 +118,7 @@ public final class CellIdentityNr extends CellIdentity {
 
 // QTI_BEGIN: 2022-09-11: Telephony: CAG and SNPN feature
     /** @hide */
+    @Hide
     public CellIdentityNr(int pci, int tac, int nrArfcn, @NonNull @NgranBand int[] bands,
                           @Nullable String mccStr, @Nullable String mncStr, long nci,
                           @Nullable String alphal, @Nullable String alphas,
@@ -294,6 +295,7 @@ public final class CellIdentityNr extends CellIdentity {
      * Returns the SNPN information.
      * @hide
      */
+    @Hide
     public SnpnInfo getSnpnInfo() {
         return mSnpnInfo;
     }
@@ -302,6 +304,7 @@ public final class CellIdentityNr extends CellIdentity {
      * Returns the CAG information.
      * @hide
      */
+    @Hide
     public CagInfo getCagInfo() {
         return mCagInfo;
     }

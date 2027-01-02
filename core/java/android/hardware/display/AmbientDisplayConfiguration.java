@@ -53,6 +53,7 @@ public class AmbientDisplayConfiguration {
     private final boolean mDoubleTapGestureEnabledByDefault;
 
     /** @hide */
+    @Hide
     public static final String DOZE_NO_PROXIMITY_CHECK = "NoProximityCheck";
 
     /** Copied from android.provider.Settings.Secure since these keys are hidden. */
@@ -271,6 +272,7 @@ public class AmbientDisplayConfiguration {
     }
 
     /** @hide */
+    @Hide
     public boolean alwaysOnEnabledSetting(int user) {
         final boolean alwaysOnEnabled = Settings.Secure.getIntForUser(
                 mContext.getContentResolver(), Settings.Secure.DOZE_ALWAYS_ON,
@@ -279,6 +281,7 @@ public class AmbientDisplayConfiguration {
     }
 
     /** @hide */
+    @Hide
     public boolean alwaysOnChargingEnabledSetting(int user) {
         return Settings.Secure.getIntForUser(mContext.getContentResolver(),
             Settings.Secure.DOZE_ON_CHARGE, 0, user) == 1;

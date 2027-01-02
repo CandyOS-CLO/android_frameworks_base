@@ -17,6 +17,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.res.Resources;
@@ -86,6 +87,7 @@ public final class RichTapVibrationEffect {
      * @return A boolean indicating support status
      * @hide
      */
+    @Hide
     public static boolean isSupported() {
         return Resources.getSystem().getBoolean(R.bool.config_usesRichtapVibration) &&
                checkIfRichTapSupport() != Vibrator.VIBRATION_EFFECT_SUPPORT_NO;
@@ -106,6 +108,7 @@ public final class RichTapVibrationEffect {
      * @return {@code true} if the effect can be routed through RichTap
      * @hide
      */
+    @Hide
     public static boolean isInnerEffectSupported(int id) {
         switch (id) {
             case VibrationEffect.EFFECT_CLICK:
@@ -127,6 +130,7 @@ public final class RichTapVibrationEffect {
      * @return The RichTap effect ID
      * @hide
      */
+    @Hide
     public static int getInnerEffectId(int id) {
         return EFFECT_ID_START + id;
     }
@@ -137,6 +141,7 @@ public final class RichTapVibrationEffect {
      * @return Strength value, or 0 if invalid
      * @hide
      */
+    @Hide
     public static int getInnerEffectStrength(int strength) {
         switch (strength) {
             case VibrationEffect.EFFECT_STRENGTH_LIGHT:
@@ -158,6 +163,7 @@ public final class RichTapVibrationEffect {
      * @return Parsed HE pattern, or {@code null} when disabled, unsupported, or unavailable
      * @hide
      */
+    @Hide
     @Nullable
     public static int[] getPrebakedHeEffect(int id, int strength) {
         if (!new File(PREBAKED_HE_RESOURCE_ROOT).isDirectory()) {
@@ -409,6 +415,7 @@ public final class RichTapVibrationEffect {
      * @return true if it is an extended effect, false otherwise
      * @hide
      */
+    @Hide
     public static boolean isExtendedEffect(int token) {
         switch (token) {
             case PARCEL_TOKEN_EXT_PREBAKED:
@@ -429,6 +436,7 @@ public final class RichTapVibrationEffect {
      * @return A VibrationEffect instance
      * @hide
      */
+    @Hide
     @NonNull
     public static VibrationEffect createExtendedEffect(@NonNull Parcel in) {
         int offset = in.dataPosition() - Integer.BYTES;
@@ -440,6 +448,7 @@ public final class RichTapVibrationEffect {
      * Creator for RichTapVibrationEffect instances.
      * @hide
      */
+    @Hide
     public static final @NonNull Parcelable.Creator<VibrationEffect> CREATOR =
             new Parcelable.Creator<VibrationEffect>() {
                 @Override

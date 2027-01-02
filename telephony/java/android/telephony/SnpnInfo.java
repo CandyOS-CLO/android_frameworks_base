@@ -5,6 +5,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -17,6 +18,7 @@ import java.util.Objects;
  * Holds the SNPN information.
  * @hide
  */
+@Hide
 public final class SnpnInfo implements Parcelable {
 
     /**
@@ -61,6 +63,7 @@ public final class SnpnInfo implements Parcelable {
      * Returns the SNPN network ID.
      * @hide
      */
+    @Hide
     public byte[] getNid() {
         return mNid;
     }
@@ -69,6 +72,7 @@ public final class SnpnInfo implements Parcelable {
      * Returns the mobile country code.
      * @hide
      */
+    @Hide
     public String getMcc() {
         return mMcc;
     }
@@ -77,6 +81,7 @@ public final class SnpnInfo implements Parcelable {
      * Returns the mobile network code.
      * @hide
      */
+    @Hide
     public String getMnc() {
         return mMnc;
     }
@@ -85,6 +90,7 @@ public final class SnpnInfo implements Parcelable {
      * Returns the operator numeric code (MCC + MNC)
      * @hide
      */
+    @Hide
     public String getOperatorNumeric() {
         return mOperatorNumeric;
     }
@@ -93,6 +99,7 @@ public final class SnpnInfo implements Parcelable {
      * Returns the SNPN signal strength.
      * @hide
      */
+    @Hide
     public int getSignalStrength() {
         return mSignalStrength;
     }
@@ -101,6 +108,7 @@ public final class SnpnInfo implements Parcelable {
      * Returns the SNPN signal quality.
      * @hide
      */
+    @Hide
     public int getSignalQuality() {
         return mSignalQuality;
     }
@@ -109,11 +117,13 @@ public final class SnpnInfo implements Parcelable {
      * Returns the SNPN signal strength level.
      * @hide
      */
+    @Hide
     public int getLevel() {
         return mLevel;
     }
 
     /** @hide */
+    @Hide
     public SnpnInfo() {
         mNid = null;
         mMcc = null;
@@ -135,6 +145,7 @@ public final class SnpnInfo implements Parcelable {
      * @param mSignalQuality Indicates the SNPN signal quality.
      * @hide
      */
+    @Hide
     public SnpnInfo(byte[] nid, String mcc, String mnc, String operatorNumeric, int signalStrength,
             int signalQuality) {
         mNid = nid;
@@ -150,6 +161,7 @@ public final class SnpnInfo implements Parcelable {
      * Construct a SnpnInfo object from the given SnpnInfo object.
      * @hide
      */
+    @Hide
     public SnpnInfo(SnpnInfo s) {
         mNid = s.mNid;
         mMcc = s.mMcc;
@@ -181,6 +193,7 @@ public final class SnpnInfo implements Parcelable {
     }
 
     /** @hide */
+    @Hide
     public void updateLevel() {
       int ssRsrpLevel = SignalStrength.INVALID;
       ssRsrpLevel = updateLevelWithMeasure(mSignalStrength, mSsRsrpThresholds);

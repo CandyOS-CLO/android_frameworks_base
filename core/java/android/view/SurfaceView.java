@@ -1242,6 +1242,7 @@ public class SurfaceView extends View implements ViewRootImpl.SurfaceChangedCall
      *
      * @hide
      */
+    @Hide
     public void setProtected(boolean isProtected) {
         if (isProtected) {
             mSurfaceFlags |= SurfaceControl.PROTECTED_APP;

@@ -249,6 +249,7 @@ public class TelecomManager {
      *
      * @see #EXTRA_CALL_TYPE_CS
      */
+    @Hide
     public static final String ACTION_CALL_TYPE =
             "codeaurora.telecom.action.CALL_TYPE";
 
@@ -571,6 +572,7 @@ public class TelecomManager {
      * Ringtone is enabled to prevent two ringers from being generated.
      * @hide
      */
+    @Hide
     public static final String EXTRA_CALL_EXTERNAL_RINGER =
             "android.telecom.extra.CALL_EXTERNAL_RINGER";
 
@@ -689,6 +691,7 @@ public class TelecomManager {
     /**
      *@hide  Extra value used to provide the call type for {@link #ACTION_CALL_TYPE}.
      */
+    @Hide
     public static final String EXTRA_CALL_TYPE_CS =
             "codeaurora.telecom.extra.CALL_TYPE_CS";
 

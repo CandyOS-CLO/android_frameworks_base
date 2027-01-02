@@ -663,6 +663,7 @@ public class TelephonyManager {
      *
      * @hide
      */
+    @Hide
     public interface MultiSimVoiceCapability {
         /** default */
         static final int UNKNOWN = 0;
@@ -683,6 +684,7 @@ public class TelephonyManager {
      * Returns false otherwise
      */
     /** {@hide} */
+    @Hide
     public static boolean isDsdsTransitionSupported() {
         return TelephonyProperties.dsds_transition_supported().orElse(false);
     }

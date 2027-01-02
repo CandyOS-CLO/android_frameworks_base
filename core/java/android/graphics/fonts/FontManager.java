@@ -448,6 +448,7 @@ public class FontManager {
      *
      * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.UPDATE_FONTS)
     public @ResultCode int installCustomEmoji(@NonNull ParcelFileDescriptor fontFd) {
         Objects.requireNonNull(fontFd);
@@ -459,6 +460,7 @@ public class FontManager {
     }
 
     /** @hide */
+    @Hide
     @RequiresPermission(Manifest.permission.UPDATE_FONTS)
     public @ResultCode int clearCustomEmoji() {
         try {
@@ -469,6 +471,7 @@ public class FontManager {
     }
 
     /** @hide */
+    @Hide
     @RequiresPermission(Manifest.permission.UPDATE_FONTS)
     public @Nullable String getCustomEmojiName() {
         try {

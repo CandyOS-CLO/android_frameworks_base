@@ -7420,6 +7420,7 @@ public abstract class Context {
      * @see android.hardware.display.DcDimmingManager
      * @hide
      */
+    @Hide
     public static final String DC_DIM_SERVICE = "dc_dim";
 
     /**
@@ -7430,6 +7431,7 @@ public abstract class Context {
      * @see #getSystemService
      * @see android.pocket.PocketManager
      */
+    @Hide
     public static final String POCKET_SERVICE = "pocket";
 
     /**

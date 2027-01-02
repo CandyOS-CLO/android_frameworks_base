@@ -385,6 +385,7 @@ public final class ColorDisplayManager {
      * @return whether the change was successful
      * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.CONTROL_DISPLAY_COLOR_TRANSFORMS)
     public boolean setColorBalanceChannel(int channel, int value) {
         return mManager.setColorBalanceChannel(channel, value);
@@ -397,6 +398,7 @@ public final class ColorDisplayManager {
      * @return weight of the channel, 0-255 (inclusive) where 255 is the default
      * @hide
      */
+    @Hide
     public int getColorBalanceChannel(int channel) {
         return mManager.getColorBalanceChannel(channel);
     }
@@ -408,6 +410,7 @@ public final class ColorDisplayManager {
      * @return whether the change was successful
      * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.CONTROL_DISPLAY_COLOR_TRANSFORMS)
     public boolean setColorTemperature(int value) {
         return mManager.setColorTemperature(value);
@@ -419,6 +422,7 @@ public final class ColorDisplayManager {
      * @return color temperature in kelvin, 3000-9000 (inclusive), default 6500
      * @hide
      */
+    @Hide
     public int getColorTemperature() {
         return mManager.getColorTemperature();
     }
@@ -430,6 +434,7 @@ public final class ColorDisplayManager {
      * @return whether the change was successful
      * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.CONTROL_DISPLAY_COLOR_TRANSFORMS)
     public boolean setUserSaturationLevel(int value) {
         return mManager.setUserSaturationLevel(value);
@@ -441,6 +446,7 @@ public final class ColorDisplayManager {
      * @return saturation value between 0 and 200, default 100
      * @hide
      */
+    @Hide
     public int getUserSaturationLevel() {
         return mManager.getUserSaturationLevel();
     }

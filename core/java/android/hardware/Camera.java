@@ -300,6 +300,7 @@ public class Camera {
     /**
      * @hide
      */
+    @Hide
     public static boolean shouldExposeAuxCamera() {
         String packageName = ActivityThread.currentOpPackageName();
         if (packageName == null) {
@@ -469,11 +470,13 @@ public class Camera {
         /** @hide
          *  camera is in ZSL mode.
          */
+        @Hide
         public static final int CAMERA_SUPPORT_MODE_ZSL = 2;
 
         /** @hide
          * camera is in non-ZSL mode.
          */
+        @Hide
         public static final int CAMERA_SUPPORT_MODE_NONZSL = 3;
         /**
          * The direction that the camera faces. It should be
@@ -2067,18 +2070,22 @@ public class Camera {
         /**
          * {@hide}
          */
+        @Hide
         public int smileDegree = 0;
         /**
          * {@hide}
          */
+        @Hide
         public int smileScore = 0;
         /**
          * {@hide}
          */
+        @Hide
         public int blinkDetected = 0;
         /**
          * {@hide}
          */
+        @Hide
         public int faceRecognised = 0;
     }
 
@@ -2210,6 +2217,7 @@ public class Camera {
      * If it's in Manual WB mode, it actually returns cct value
      *     set by user via {@link #setParameters(Camera.Parameters)}.
      */
+    @Hide
     public int getWBCurrentCCT() {
         Parameters p = new Parameters();
         String s = native_getParameters();
@@ -2247,6 +2255,7 @@ public class Camera {
      * Handles the callback for when Camera Data is available.
      * data is read from the camera.
      */
+    @Hide
     public interface CameraDataCallback {
         /**
          * Callback for when camera data is available.
@@ -2263,6 +2272,7 @@ public class Camera {
      *
      * @param cb the callback to run
      */
+    @Hide
     public final void setHistogramMode(CameraDataCallback cb)
     {
         mCameraDataCallback = cb;
@@ -2274,6 +2284,7 @@ public class Camera {
      * Set camera histogram command to send data.
      *
      */
+    @Hide
     public final void sendHistogramData()
     {
         native_sendHistogramData();
@@ -2284,6 +2295,7 @@ public class Camera {
      * Handles the callback for when Camera Meta Data is available.
      * Meta data is read from the camera.
      */
+    @Hide
     public interface CameraMetaDataCallback {
         /**
          * Callback for when camera meta data is available.
@@ -2300,6 +2312,7 @@ public class Camera {
      *
      * @param cb the callback to run
      */
+    @Hide
     public final void setMetadataCb(CameraMetaDataCallback cb)
     {
         mCameraMetaDataCallback = cb;
@@ -2310,6 +2323,7 @@ public class Camera {
     /** @hide
      * Set camera face detection command to send meta data.
      */
+    @Hide
     public final void sendMetaData()
     {
         native_sendMetaData();
@@ -2321,6 +2335,7 @@ public class Camera {
      *
      * @param enable enable/disable this mode
      */
+    @Hide
     public final void setLongshot(boolean enable)
     {
         native_setLongshot(enable);
@@ -2330,6 +2345,7 @@ public class Camera {
      /** @hide
      * Handles the Touch Co-ordinate.
      */
+     @Hide
      public class Coordinate {
         /**
          * Sets the x,y co-ordinates for a touch event
@@ -2372,6 +2388,7 @@ public class Camera {
      * If it's in Manual Focus mode, it actually returns the value
      *     set by user via {@link #setParameters(Camera.Parameters)}.
      */
+    @Hide
     public int getCurrentFocusPosition() {
         Parameters p = new Parameters();
         String s = native_getParameters();
@@ -2649,6 +2666,7 @@ public class Camera {
         /** @hide
          * wb manual cct mode.
          */
+        @Hide
         public static final String WHITE_BALANCE_MANUAL_CCT = "manual-cct";
 
         // Values for color effect settings.
@@ -2700,6 +2718,7 @@ public class Camera {
         /** @hide
          * Scene mode is off.
          */
+        @Hide
         public static final String SCENE_MODE_ASD = "asd";
 
         /**
@@ -2781,10 +2800,12 @@ public class Camera {
         /** @hide
         * SCENE_MODE_BACKLIGHT
         **/
+        @Hide
         public static final String SCENE_MODE_BACKLIGHT = "backlight";
         /** @hide
         * SCENE_MODE_FLOWERS
         **/
+        @Hide
         public static final String SCENE_MODE_FLOWERS = "flowers";
 
         /**
@@ -2833,6 +2854,7 @@ public class Camera {
          * {@link #autoFocus(AutoFocusCallback)} to start the focus in this
          * mode.
          */
+        @Hide
         public static final String FOCUS_MODE_NORMAL = "normal";
 
         /**
@@ -2890,6 +2912,7 @@ public class Camera {
         /** @hide
          *  manual focus mode
          */
+        @Hide
         public static final String FOCUS_MODE_MANUAL_POSITION = "manual";
 
         // Indices for focus distance array.
@@ -4833,6 +4856,7 @@ public class Camera {
         /** @hide
         * KEY_QC_AE_BRACKET_HDR
         **/
+        @Hide
         public static final String KEY_QC_AE_BRACKET_HDR = "ae-bracket-hdr";
 
 
@@ -4840,109 +4864,132 @@ public class Camera {
         /** @hide
         * TOUCH_AF_AEC_OFF
         **/
+        @Hide
         public static final String TOUCH_AF_AEC_OFF = "touch-off";
         /** @hide
         * TOUCH_AF_AEC_ON
         **/
+        @Hide
         public static final String TOUCH_AF_AEC_ON = "touch-on";
 
         // Values for auto exposure settings.
         /** @hide
         * Auto exposure frame-avg
         **/
+        @Hide
         public static final String AUTO_EXPOSURE_FRAME_AVG = "frame-average";
         /** @hide
         * Auto exposure center weighted
         **/
+        @Hide
         public static final String AUTO_EXPOSURE_CENTER_WEIGHTED = "center-weighted";
         /** @hide
         * Auto exposure spot metering
         **/
+        @Hide
         public static final String AUTO_EXPOSURE_SPOT_METERING = "spot-metering";
 
         //Values for ISO settings
         /** @hide
         * ISO_AUTO
         **/
+        @Hide
         public static final String ISO_AUTO = "auto";
         /** @hide
         * ISO_HJR
         **/
+        @Hide
         public static final String ISO_HJR = "ISO_HJR";
         /** @hide
         * ISO_100
         **/
+        @Hide
         public static final String ISO_100 = "ISO100";
         /** @hide
         * ISO_200
         **/
+        @Hide
         public static final String ISO_200 = "ISO200";
         /** @hide
         * ISO_400
         **/
+        @Hide
         public static final String ISO_400 = "ISO400";
         /** @hide
         * ISO_800
         **/
+        @Hide
         public static final String ISO_800 = "ISO800";
         /** @hide
         * ISO_1600
         **/
+        @Hide
         public static final String ISO_1600 = "ISO1600";
 
         /** @hide
         * ISO_3200
         **/
+        @Hide
         public static final String ISO_3200 = "ISO3200";
 
         //Values for Lens Shading
         /** @hide
         * LENSSHADE_ENABLE
         **/
+        @Hide
         public static final String LENSSHADE_ENABLE = "enable";
         /** @hide
         * LENSSHADE_DISABLE
         **/
+        @Hide
         public static final String LENSSHADE_DISABLE= "disable";
 
         //Values for Histogram
         /** @hide
         * Histogram enable
         **/
+        @Hide
         public static final String HISTOGRAM_ENABLE = "enable";
         /** @hide
         * Histogram disable
         **/
+        @Hide
         public static final String HISTOGRAM_DISABLE= "disable";
 
         //Values for Skin Tone Enhancement
         /** @hide
         * SKIN_TONE_ENHANCEMENT_ENABLE
         **/
+        @Hide
         public static final String SKIN_TONE_ENHANCEMENT_ENABLE = "enable";
         /** @hide
         * SKIN_TONE_ENHANCEMENT_DISABLE
         **/
+        @Hide
         public static final String SKIN_TONE_ENHANCEMENT_DISABLE= "disable";
 
         // Values for MCE settings.
         /** @hide
         * MCE_ENaBLE
         **/
+        @Hide
         public static final String MCE_ENABLE = "enable";
         /** @hide
         * MCE_DISABLE
         **/
+        @Hide
         public static final String MCE_DISABLE = "disable";
 
         // Values for ZSL settings.
         /** @hide
         * ZSL_ON
         **/
+        @Hide
         public static final String ZSL_ON = "on";
         /** @hide
         * ZSL_OFF
         **/
+        @Hide
         public static final String ZSL_OFF = "off";
 
         // Values for HDR Bracketing settings.
@@ -4950,52 +4997,63 @@ public class Camera {
         /** @hide
         * AEC bracketing off
         **/
+        @Hide
         public static final String AE_BRACKET_HDR_OFF = "Off";
         /** @hide
         * AEC bracketing hdr
         **/
+        @Hide
         public static final String AE_BRACKET_HDR = "HDR";
         /** @hide
         * AEC bracketing aec-bracket
         **/
+        @Hide
         public static final String AE_BRACKET = "AE-Bracket";
 
         // Values for Power mode.
         /** @hide
         * LOW_POWER
         **/
+        @Hide
         public static final String LOW_POWER = "Low_Power";
         /** @hide
         * NORMAL_POWER
         **/
+        @Hide
         public static final String NORMAL_POWER = "Normal_Power";
 
         // Values for HFR settings.
         /** @hide
         * VIDEO_HFR_OFF
         **/
+        @Hide
         public static final String VIDEO_HFR_OFF = "off";
         /** @hide
         * VIDEO_HFR_2X
         **/
+        @Hide
         public static final String VIDEO_HFR_2X = "60";
         /** @hide
         * VIDEO_HFR_3X
         **/
+        @Hide
         public static final String VIDEO_HFR_3X = "90";
         /** @hide
         * VIDEO_HFR_4X
         **/
+        @Hide
         public static final String VIDEO_HFR_4X = "120";
 
         // Values for auto scene detection settings.
         /** @hide
         * SCENE_DETECT_OFF
         **/
+        @Hide
         public static final String SCENE_DETECT_OFF = "off";
         /** @hide
         * SCENE_DETECT_ON
         **/
+        @Hide
         public static final String SCENE_DETECT_ON = "on";
 
         //Values for Continuous AF
@@ -5003,56 +5061,68 @@ public class Camera {
         /** @hide
         * CAF off
         **/
+        @Hide
         public static final String CONTINUOUS_AF_OFF = "caf-off";
         /** @hide
         * CAF on
         **/
+        @Hide
         public static final String CONTINUOUS_AF_ON = "caf-on";
         /** @hide
         * Denoise off
         **/
+        @Hide
         public static final String DENOISE_OFF = "denoise-off";
         /** @hide
         * Denoise on
         **/
+        @Hide
         public static final String DENOISE_ON = "denoise-on";
 
         // Values for Redeye Reduction settings.
         /** @hide
         * REDEYE_REDUCTION_ENABLE
         **/
+        @Hide
         public static final String REDEYE_REDUCTION_ENABLE = "enable";
         /** @hide
         * REDEYE_REDUCTION_DISABLE
         **/
+        @Hide
         public static final String REDEYE_REDUCTION_DISABLE = "disable";
 
         // Values for selectable zone af settings.
         /** @hide
         * SELECTABLE_ZONE_AF_AUTO
         **/
+        @Hide
         public static final String SELECTABLE_ZONE_AF_AUTO = "auto";
         /** @hide
         * SELECTABLE_ZONE_AF_SPOTMETERING
         **/
+        @Hide
         public static final String SELECTABLE_ZONE_AF_SPOTMETERING = "spot-metering";
         /** @hide
         * SELECTABLE_ZONE_AF_CENTER_WEIGHTED
         **/
+        @Hide
         public static final String SELECTABLE_ZONE_AF_CENTER_WEIGHTED = "center-weighted";
         /** @hide
         * SELECTABLE_ZONE_AF_FRAME_AVERAGE
         **/
+        @Hide
         public static final String SELECTABLE_ZONE_AF_FRAME_AVERAGE = "frame-average";
 
         // Values for Face Detection settings.
         /** @hide
         * Face Detection off
         **/
+        @Hide
         public static final String FACE_DETECTION_OFF = "off";
         /** @hide
         * Face Detction on
         **/
+        @Hide
         public static final String FACE_DETECTION_ON = "on";
 
         // Values for video rotation settings.
@@ -5060,18 +5130,22 @@ public class Camera {
         /** @hide
         * VIDEO_ROTATION_0
         **/
+        @Hide
         public static final String VIDEO_ROTATION_0 = "0";
         /** @hide
         * VIDEO_ROTATION_90
         **/
+        @Hide
         public static final String VIDEO_ROTATION_90 = "90";
         /** @hide
         * VIDEO_ROTATION_180
         **/
+        @Hide
         public static final String VIDEO_ROTATION_180 = "180";
         /** @hide
         * VIDEO_ROTATION_270
         **/
+        @Hide
         public static final String VIDEO_ROTATION_270 = "270";
 
         /* ### QC ADDED PARAMETER APIS*/
@@ -5081,6 +5155,7 @@ public class Camera {
          * @return a list of Size object. This method will always return a list
          *         with at least one element.
          */
+         @Hide
          public List<Size> getSupportedHfrSizes() {
             String str = get(KEY_QC_HFR_SIZE + SUPPORTED_VALUES_SUFFIX);
             return splitSize(str);
@@ -5093,6 +5168,7 @@ public class Camera {
          *         setting is not supported.
          *
          */
+         @Hide
          public List<String> getSupportedTouchAfAec() {
             String str = get(KEY_QC_TOUCH_AF_AEC + SUPPORTED_VALUES_SUFFIX);
             return split(str);
@@ -5112,6 +5188,7 @@ public class Camera {
          * @return a List of FRAME_RATE_XXX_MODE string constant. null if this
          *         setting is not supported.
          */
+         @Hide
          public List<String> getSupportedPreviewFrameRateModes() {
             String str = get(KEY_QC_PREVIEW_FRAME_RATE_MODE + SUPPORTED_VALUES_SUFFIX);
             return split(str);
@@ -5124,6 +5201,7 @@ public class Camera {
          *         setting is not supported.
          *
          */
+         @Hide
          public List<String> getSupportedSceneDetectModes() {
             String str = get(KEY_QC_SCENE_DETECT + SUPPORTED_VALUES_SUFFIX);
             return split(str);
@@ -5135,6 +5213,7 @@ public class Camera {
          * @return a List of FLASH_MODE_XXX string constants. null if flash mode
          *         setting is not supported.
          */
+         @Hide
          public List<String> getSupportedIsoValues() {
             String str = get(KEY_QC_ISO_MODE + SUPPORTED_VALUES_SUFFIX);
             return split(str);
@@ -5146,6 +5225,7 @@ public class Camera {
          * @return a List of LENS_MODE_XXX string constants. null if lens mode
          *         setting is not supported.
          */
+         @Hide
          public List<String> getSupportedLensShadeModes() {
             String str = get(KEY_QC_LENSSHADE + SUPPORTED_VALUES_SUFFIX);
             return split(str);
@@ -5157,6 +5237,7 @@ public class Camera {
          * @return a List of HISTOGRAM_XXX string constants. null if histogram mode
          *         setting is not supported.
          */
+         @Hide
          public List<String> getSupportedHistogramModes() {
             String str = get(KEY_QC_HISTOGRAM + SUPPORTED_VALUES_SUFFIX);
             return split(str);
@@ -5168,6 +5249,7 @@ public class Camera {
          * @return a List of SKIN_TONE_ENHANCEMENT_XXX string constants. null if skin tone enhancement
          *         setting is not supported.
          */
+         @Hide
          public List<String> getSupportedSkinToneEnhancementModes() {
             String str = get(KEY_QC_SKIN_TONE_ENHANCEMENT + SUPPORTED_VALUES_SUFFIX);
             return split(str);
@@ -5179,6 +5261,7 @@ public class Camera {
           * @return a List of AUTO_EXPOSURE_XXX string constants. null if auto exposure
           *         setting is not supported.
           */
+          @Hide
           public List<String> getSupportedAutoexposure() {
              String str = get(KEY_QC_AUTO_EXPOSURE + SUPPORTED_VALUES_SUFFIX);
              return split(str);
@@ -5190,6 +5273,7 @@ public class Camera {
          * @return a List of MCE_ENABLE/DISABLE string constants. null if MCE mode
          *         setting is not supported.
          */
+         @Hide
          public List<String> getSupportedMemColorEnhanceModes() {
             String str = get(KEY_QC_MEMORY_COLOR_ENHANCEMENT + SUPPORTED_VALUES_SUFFIX);
             return split(str);
@@ -5201,6 +5285,7 @@ public class Camera {
          * @return a List of ZSL_OFF/OFF string constants. null if ZSL mode
          * setting is not supported.
          */
+         @Hide
          public List<String> getSupportedZSLModes() {
             String str = get(KEY_QC_ZSL + SUPPORTED_VALUES_SUFFIX);
             return split(str);
@@ -5212,6 +5297,7 @@ public class Camera {
          * @return a List of Video HDR_OFF/OFF string constants. null if
          * Video HDR mode setting is not supported.
          */
+         @Hide
          public List<String> getSupportedVideoHDRModes() {
             String str = get(KEY_QC_VIDEO_HDR + SUPPORTED_VALUES_SUFFIX);
             return split(str);
@@ -5223,6 +5309,7 @@ public class Camera {
          * @return a List of VIDEO_HFR_XXX string constants. null if hfr mode
          *         setting is not supported.
          */
+         @Hide
          public List<String> getSupportedVideoHighFrameRateModes() {
             String str = get(KEY_QC_VIDEO_HIGH_FRAME_RATE + SUPPORTED_VALUES_SUFFIX);
             return split(str);
@@ -5235,6 +5322,7 @@ public class Camera {
          *         setting is not supported.
          *
          */
+         @Hide
          public List<String> getSupportedContinuousAfModes() {
             String str = get(KEY_QC_CONTINUOUS_AF + SUPPORTED_VALUES_SUFFIX);
             return split(str);
@@ -5247,6 +5335,7 @@ public class Camera {
          *         setting is not supported.
          *
          */
+         @Hide
          public List<String> getSupportedDenoiseModes() {
              String str = get(KEY_QC_DENOISE + SUPPORTED_VALUES_SUFFIX);
              return split(str);
@@ -5258,6 +5347,7 @@ public class Camera {
          * @return a List of SELECTABLE_ZONE_AF_XXX string constants. null if selectable zone af
          *         setting is not supported.
          */
+         @Hide
          public List<String> getSupportedSelectableZoneAf() {
             String str = get(KEY_QC_SELECTABLE_ZONE_AF + SUPPORTED_VALUES_SUFFIX);
             return split(str);
@@ -5270,6 +5360,7 @@ public class Camera {
          *         setting is not supported.
          *
          */
+         @Hide
          public List<String> getSupportedFaceDetectionModes() {
             String str = get(KEY_QC_FACE_DETECTION + SUPPORTED_VALUES_SUFFIX);
             return split(str);
@@ -5282,6 +5373,7 @@ public class Camera {
          *         setting is not supported.
          *
          */
+        @Hide
         public List<String> getSupportedRedeyeReductionModes() {
             String str = get(KEY_QC_REDEYE_REDUCTION + SUPPORTED_VALUES_SUFFIX);
             return split(str);
@@ -5291,6 +5383,7 @@ public class Camera {
          * Sets GPS altitude reference. This will be stored in JPEG EXIF header.
          * @param altRef reference GPS altitude in meters.
          */
+         @Hide
          public void setGpsAltitudeRef(double altRef) {
             set(KEY_QC_GPS_ALTITUDE_REF, Double.toString(altRef));
          }
@@ -5301,6 +5394,7 @@ public class Camera {
          * @param status GPS status (UTC in seconds since January 1,
          *                  1970).
          */
+         @Hide
          public void setGpsStatus(double status) {
             set(KEY_QC_GPS_STATUS, Double.toString(status));
          }
@@ -5312,6 +5406,7 @@ public class Camera {
          * @param y the y co-ordinate of the touch event
          *
          */
+         @Hide
          public void setTouchIndexAec(int x, int y) {
             String v = Integer.toString(x) + "x" + Integer.toString(y);
             set(KEY_QC_TOUCH_INDEX_AEC, v);
@@ -5324,6 +5419,7 @@ public class Camera {
          *          for the touch event
          *
          */
+         @Hide
          public Coordinate getTouchIndexAec() {
             String pair = get(KEY_QC_TOUCH_INDEX_AEC);
             return strToCoordinate(pair);
@@ -5336,6 +5432,7 @@ public class Camera {
          * @param y the y co-ordinate of the touch event
          *
          */
+         @Hide
          public void setTouchIndexAf(int x, int y) {
             String v = Integer.toString(x) + "x" + Integer.toString(y);
             set(KEY_QC_TOUCH_INDEX_AF, v);
@@ -5348,6 +5445,7 @@ public class Camera {
          *          for the touch event
          *
          */
+         @Hide
          public Coordinate getTouchIndexAf() {
             String pair = get(KEY_QC_TOUCH_INDEX_AF);
             return strToCoordinate(pair);
@@ -5357,6 +5455,7 @@ public class Camera {
          *
          * @param sharpness level
          */
+         @Hide
          public void setSharpness(int sharpness){
             if((sharpness < 0) || (sharpness > getMaxSharpness()) )
                 throw new IllegalArgumentException(
@@ -5370,6 +5469,7 @@ public class Camera {
          *
          * @param contrast level
          */
+         @Hide
          public void setContrast(int contrast){
             if((contrast < 0 ) || (contrast > getMaxContrast()))
                 throw new IllegalArgumentException(
@@ -5383,6 +5483,7 @@ public class Camera {
          *
          * @param saturation level
          */
+         @Hide
          public void setSaturation(int saturation){
             if((saturation < 0 ) || (saturation > getMaxSaturation()))
                 throw new IllegalArgumentException(
@@ -5394,6 +5495,7 @@ public class Camera {
          /** @hide
          * @return true if full size video snapshot is supported.
          */
+         @Hide
          public boolean isPowerModeSupported() {
             String str = get(KEY_QC_POWER_MODE_SUPPORTED);
             return TRUE.equals(str);
@@ -5404,6 +5506,7 @@ public class Camera {
          *
          * @return sharpness level
          */
+         @Hide
          public int getSharpness(){
             return getInt(KEY_QC_SHARPNESS);
          }
@@ -5413,6 +5516,7 @@ public class Camera {
          *
          * @return max sharpness level
          */
+         @Hide
          public int getMaxSharpness(){
             return getInt(KEY_QC_MAX_SHARPNESS);
          }
@@ -5422,6 +5526,7 @@ public class Camera {
          *
          * @return contrast level
          */
+         @Hide
          public int getContrast(){
             return getInt(KEY_QC_CONTRAST);
          }
@@ -5431,6 +5536,7 @@ public class Camera {
          *
          * @return max contrast level
          */
+         @Hide
          public int getMaxContrast(){
             return getInt(KEY_QC_MAX_CONTRAST);
          }
@@ -5440,6 +5546,7 @@ public class Camera {
          *
          * @return saturation level
          */
+         @Hide
          public int getSaturation(){
             return getInt(KEY_QC_SATURATION);
          }
@@ -5449,6 +5556,7 @@ public class Camera {
          *
          * @return max contrast level
          */
+         @Hide
          public int getMaxSaturation(){
             return getInt(KEY_QC_MAX_SATURATION);
          }
@@ -5458,6 +5566,7 @@ public class Camera {
          * header.
          * @param latRef GPS latitude reference coordinate.
          */
+         @Hide
          public void setGpsLatitudeRef(String latRef) {
             set(KEY_QC_GPS_LATITUDE_REF, latRef);
          }
@@ -5467,6 +5576,7 @@ public class Camera {
          * header.
          * @param lonRef GPS longitude reference coordinate.
          */
+         @Hide
          public void setGpsLongitudeRef(String lonRef) {
             set(KEY_QC_GPS_LONGITUDE_REF, lonRef);
          }
@@ -5477,6 +5587,7 @@ public class Camera {
          * @param dateTime current timestamp (UTC in seconds since January 1,
          *                  1970).
          */
+         @Hide
          public void setExifDateTime(String dateTime) {
             set(KEY_QC_EXIF_DATETIME, dateTime);
          }
@@ -5488,6 +5599,7 @@ public class Camera {
          *         setting is not supported.
          *
          */
+         @Hide
          public String getTouchAfAec() {
             return get(KEY_QC_TOUCH_AF_AEC);
          }
@@ -5498,6 +5610,7 @@ public class Camera {
          * @param value TOUCH_AF_AEC_XXX string constants.
          *
          */
+         @Hide
          public void setTouchAfAec(String value) {
             set(KEY_QC_TOUCH_AF_AEC, value);
          }
@@ -5509,6 +5622,7 @@ public class Camera {
          *         setting is not supported.
          *
          */
+         @Hide
          public String getRedeyeReductionMode() {
             return get(KEY_QC_REDEYE_REDUCTION);
          }
@@ -5522,6 +5636,7 @@ public class Camera {
          * @param value REDEYE_REDUCTION_XXX string constants.
          *
          */
+         @Hide
          public void setRedeyeReductionMode(String value) {
             set(KEY_QC_REDEYE_REDUCTION, value);
          }
@@ -5532,6 +5647,7 @@ public class Camera {
          * @return one of FRAME_RATE_XXX_MODE string constant. null if this
          *         setting is not supported.
          */
+         @Hide
          public String getPreviewFrameRateMode() {
             return get(KEY_QC_PREVIEW_FRAME_RATE_MODE);
          }
@@ -5541,6 +5657,7 @@ public class Camera {
          *
          * @param value FRAME_RATE_XXX_MODE string constants.
          */
+         @Hide
          public void setPreviewFrameRateMode(String value) {
             set(KEY_QC_PREVIEW_FRAME_RATE_MODE, value);
          }
@@ -5552,6 +5669,7 @@ public class Camera {
          *         setting is not supported.
          *
          */
+         @Hide
          public String getSceneDetectMode() {
             return get(KEY_QC_SCENE_DETECT);
          }
@@ -5565,6 +5683,7 @@ public class Camera {
          * @param value SCENE_DETECT_XXX string constants.
          *
          */
+         @Hide
          public void setSceneDetectMode(String value) {
             set(KEY_QC_SCENE_DETECT, value);
          }
@@ -5577,6 +5696,7 @@ public class Camera {
          * @see #KEY_AE_BRACKET_HDR
          * @see #KEY_AE_BRACKET_BRACKATING
          */
+         @Hide
          public String getAEBracket() {
             return get(KEY_QC_AE_BRACKET_HDR);
          }
@@ -5587,6 +5707,7 @@ public class Camera {
          * @param value Power mode.
          * @see #getPowerMode()
          */
+         @Hide
          public void setPowerMode(String value) {
             set(KEY_QC_POWER_MODE, value);
          }
@@ -5599,6 +5720,7 @@ public class Camera {
          * @see #POWER_MODE_LOW
          * @see #POWER_MODE_NORMAL
          */
+         @Hide
          public String getPowerMode() {
             return get(KEY_QC_POWER_MODE);
          }
@@ -5608,6 +5730,7 @@ public class Camera {
          *
          * @param value HDR-Bracketing
          */
+         @Hide
          public void setAEBracket(String value){
             set(KEY_QC_AE_BRACKET_HDR, value);
          }
@@ -5618,6 +5741,7 @@ public class Camera {
          * @return one of ISO_XXX string constant. null if ISO
          *         setting is not supported.
          */
+         @Hide
          public String getISOValue() {
             return get(KEY_QC_ISO_MODE);
          }
@@ -5627,6 +5751,7 @@ public class Camera {
          *
          * @param iso ISO_XXX string constant.
          */
+         @Hide
          public void setISOValue(String iso) {
             set(KEY_QC_ISO_MODE, iso);
          }
@@ -5636,6 +5761,7 @@ public class Camera {
          *
          * @param value exposure time.
          */
+         @Hide
          public void setExposureTime(int value) {
             set(KEY_QC_EXPOSURE_TIME, Integer.toString(value));
          }
@@ -5645,6 +5771,7 @@ public class Camera {
          *
          * @return exposure time.
          */
+         @Hide
          public String getExposureTime() {
             return get(KEY_QC_EXPOSURE_TIME);
          }
@@ -5654,6 +5781,7 @@ public class Camera {
          *
          * @return min supported exposure time.
          */
+         @Hide
          public String getMinExposureTime() {
             return get(KEY_QC_MIN_EXPOSURE_TIME);
          }
@@ -5663,6 +5791,7 @@ public class Camera {
          *
          * @return max supported exposure time.
          */
+         @Hide
          public String getMaxExposureTime() {
             return get(KEY_QC_MAX_EXPOSURE_TIME);
          }
@@ -5672,6 +5801,7 @@ public class Camera {
          *
          * @return LensShade Mode
          */
+         @Hide
          public String getLensShade() {
             return get(KEY_QC_LENSSHADE);
          }
@@ -5681,6 +5811,7 @@ public class Camera {
          *
          * @return LensShade Mode
          */
+         @Hide
          public void setLensShade(String lensshade) {
             set(KEY_QC_LENSSHADE, lensshade);
          }
@@ -5691,6 +5822,7 @@ public class Camera {
          * @return one of AUTO_EXPOSURE_XXX string constant. null if auto exposure
          *         setting is not supported.
          */
+         @Hide
          public String getAutoExposure() {
             return get(KEY_QC_AUTO_EXPOSURE);
          }
@@ -5700,6 +5832,7 @@ public class Camera {
          *
          * @param value AUTO_EXPOSURE_XXX string constants.
          */
+         @Hide
          public void setAutoExposure(String value) {
             set(KEY_QC_AUTO_EXPOSURE, value);
          }
@@ -5709,6 +5842,7 @@ public class Camera {
          *
          * @return MCE value
          */
+         @Hide
          public String getMemColorEnhance() {
             return get(KEY_QC_MEMORY_COLOR_ENHANCEMENT);
          }
@@ -5718,6 +5852,7 @@ public class Camera {
          *
          * @return MCE Mode
          */
+         @Hide
          public void setMemColorEnhance(String mce) {
             set(KEY_QC_MEMORY_COLOR_ENHANCEMENT, mce);
          }
@@ -5727,6 +5862,7 @@ public class Camera {
          *
          * @param cct user CCT setting.
          */
+         @Hide
          public void setWBManualCCT(int cct) {
             set(KEY_QC_WB_MANUAL_CCT, Integer.toString(cct));
          }
@@ -5736,6 +5872,7 @@ public class Camera {
          *
          * @return min cct value.
          */
+         @Hide
          public String getWBMinCCT() {
             return get(KEY_QC_MIN_WB_CCT);
          }
@@ -5745,6 +5882,7 @@ public class Camera {
          *
          * @return max cct value.
          */
+         @Hide
          public String getMaxWBCCT() {
             return get(KEY_QC_MAX_WB_CCT);
          }
@@ -5754,6 +5892,7 @@ public class Camera {
          *
          * @return CCT value
          */
+         @Hide
          public String getWBCurrentCCT() {
             return get(KEY_QC_WB_MANUAL_CCT);
          }
@@ -5763,6 +5902,7 @@ public class Camera {
          *
          * @return ZSL mode value
          */
+         @Hide
          public String getZSLMode() {
             return get(KEY_QC_ZSL);
          }
@@ -5772,6 +5912,7 @@ public class Camera {
          *
          * @return null
          */
+         @Hide
          public void setZSLMode(String zsl) {
             set(KEY_QC_ZSL, zsl);
          }
@@ -5781,6 +5922,7 @@ public class Camera {
          * @ auto_hdr auto hdr string for enable/disable
          * @return null
          */
+         @Hide
          public void setAutoHDRMode(String auto_hdr){
              set(KEY_QC_AUTO_HDR_ENABLE,auto_hdr);
          }
@@ -5792,6 +5934,7 @@ public class Camera {
          *
          * @return Camera Mode.
          */
+         @Hide
          public String getCameraMode() {
            return get(KEY_QC_CAMERA_MODE);
          }
@@ -5801,6 +5944,7 @@ public class Camera {
          *
          * @return null
          */
+         @Hide
          public void setCameraMode(int cameraMode) {
            set(KEY_QC_CAMERA_MODE, cameraMode);
          }
@@ -5812,6 +5956,7 @@ public class Camera {
          *
          * @param pos user setting of focus position.
          */
+         @Hide
          public void setFocusPosition(int type, int pos) {
            set(KEY_QC_MANUAL_FOCUS_POS_TYPE, Integer.toString(type));
            set(KEY_QC_MANUAL_FOCUS_POSITION, Integer.toString(pos));
@@ -5822,6 +5967,7 @@ public class Camera {
          *
          * @return current focus position
          */
+         @Hide
          public String getCurrentFocusPosition() {
             return get(KEY_QC_MANUAL_FOCUS_POSITION);
          }
@@ -5832,6 +5978,7 @@ public class Camera {
          *
          * @return VIDEO_HFR_XXX string constants
          */
+         @Hide
          public String getVideoHighFrameRate() {
             return get(KEY_QC_VIDEO_HIGH_FRAME_RATE);
          }
@@ -5841,6 +5988,7 @@ public class Camera {
          *
          * @param hfr VIDEO_HFR_XXX string constants
          */
+         @Hide
          public void setVideoHighFrameRate(String hfr) {
             set(KEY_QC_VIDEO_HIGH_FRAME_RATE, hfr);
          }
@@ -5850,6 +5998,7 @@ public class Camera {
          *
          * @return Video HDR mode value
          */
+         @Hide
          public String getVideoHDRMode() {
             return get(KEY_QC_VIDEO_HDR);
          }
@@ -5859,6 +6008,7 @@ public class Camera {
          *
          * @return null
          */
+         @Hide
          public void setVideoHDRMode(String videohdr) {
             set(KEY_QC_VIDEO_HDR, videohdr);
          }
@@ -5870,6 +6020,7 @@ public class Camera {
          *         setting is not supported.
          *
          */
+         @Hide
          public String getDenoise() {
              return get(KEY_QC_DENOISE);
          }
@@ -5881,6 +6032,7 @@ public class Camera {
          *         setting is not supported.
          *
          */
+         @Hide
          public String getContinuousAf() {
             return get(KEY_QC_CONTINUOUS_AF);
          }
@@ -5891,6 +6043,7 @@ public class Camera {
          *
          */
 
+         @Hide
          public void setDenoise(String value) {
              set(KEY_QC_DENOISE, value);
          }
@@ -5900,6 +6053,7 @@ public class Camera {
          * @param value CONTINUOUS_AF_XXX string constants.
          *
          */
+         @Hide
          public void setContinuousAf(String value) {
             set(KEY_QC_CONTINUOUS_AF, value);
          }
@@ -5910,6 +6064,7 @@ public class Camera {
          * @return one of SELECTABLE_ZONE_AF_XXX string constant. null if selectable zone af
          *         setting is not supported.
          */
+         @Hide
          public String getSelectableZoneAf() {
             return get(KEY_QC_SELECTABLE_ZONE_AF);
          }
@@ -5919,6 +6074,7 @@ public class Camera {
          *
          * @param value SELECTABLE_ZONE_AF_XXX string constants.
          */
+         @Hide
          public void setSelectableZoneAf(String value) {
             set(KEY_QC_SELECTABLE_ZONE_AF, value);
          }
@@ -5930,6 +6086,7 @@ public class Camera {
          *         setting is not supported.
          *
          */
+         @Hide
          public String getFaceDetectionMode() {
             return get(KEY_QC_FACE_DETECTION);
          }
@@ -5941,6 +6098,7 @@ public class Camera {
          * @param value FACE_DETECTION_XXX string constants.
          *
          */
+         @Hide
          public void setFaceDetectionMode(String value) {
             set(KEY_QC_FACE_DETECTION, value);
          }
@@ -5951,6 +6109,7 @@ public class Camera {
          * @return one of VIDEO_QC_ROTATION_XXX string constant. null if video rotation
          *         setting is not supported.
          */
+         @Hide
          public String getVideoRotation() {
             return get(KEY_QC_VIDEO_ROTATION);
          }
@@ -5960,6 +6119,7 @@ public class Camera {
          *
          * @param value VIDEO_QC_ROTATION_XXX string constants.
          */
+         @Hide
          public void setVideoRotation(String value) {
             set(KEY_QC_VIDEO_ROTATION, value);
          }
@@ -5969,6 +6129,7 @@ public class Camera {
          * @return a List of VIDEO_QC_ROTATION_XXX string constant. null if this
          *         setting is not supported.
          */
+         @Hide
          public List<String> getSupportedVideoRotationValues() {
             String str = get(KEY_QC_VIDEO_ROTATION + SUPPORTED_VALUES_SUFFIX);
             return split(str);

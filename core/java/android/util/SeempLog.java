@@ -38,6 +38,7 @@ import java.util.Hashtable;
 import java.util.Map;
 import java.util.List;
 import java.util.Iterator;
+import android.annotation.Hide;
 import android.util.Log;
 import android.provider.Settings;
 
@@ -46,6 +47,7 @@ import android.provider.Settings;
  *
  * @hide
  */
+@Hide
 public final class SeempLog {
     private SeempLog() {
     }
@@ -119,7 +121,7 @@ public final class SeempLog {
         }
     }
 
-    /** @hide */ public static native int seemp_println_native(int api, String msg);
+    /** @hide */ @Hide public static native int seemp_println_native(int api, String msg);
 
     public static final int SEEMP_API_android_provider_Settings__get_ANDROID_ID_                                                 =     7;
     public static final int SEEMP_API_android_provider_Settings__get_ACCELEROMETER_ROTATION_                                     =    96;

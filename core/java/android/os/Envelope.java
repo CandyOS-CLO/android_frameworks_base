@@ -17,6 +17,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import java.util.Arrays;
@@ -26,6 +27,7 @@ import java.util.Arrays;
  *
  * @hide
  */
+@Hide
 public final class Envelope extends VibrationEffect implements Parcelable {
     public static final @NonNull Parcelable.Creator<android.os.Envelope> CREATOR =
             new Parcelable.Creator<>() {
@@ -53,6 +55,7 @@ public final class Envelope extends VibrationEffect implements Parcelable {
      * @param in The Parcel to read from
      * @hide
      */
+    @Hide
     public Envelope(@NonNull Parcel in) {
         this(in.createIntArray(), in.createIntArray(), in.createIntArray(),
                 in.readInt() == 1, in.readInt());
