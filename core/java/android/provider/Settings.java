@@ -7681,6 +7681,10 @@ public final class Settings {
         @Hide
         public static final String QS_SHOW_DATA_USAGE_TILE = "qs_show_data_usage_tile";
 
+        /** Whether sliding along the status bar changes the brightness. Off by default. */
+        @Hide
+        public static final String STATUS_BAR_BRIGHTNESS_CONTROL = "status_bar_brightness_control";
+
         /** Whether to show the Dynamic Island in the status bar. Off by default. */
         @Hide
         public static final String STATUS_BAR_SHOW_DYNAMIC_ISLAND =

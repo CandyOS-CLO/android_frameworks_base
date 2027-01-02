@@ -146,6 +146,7 @@ import com.android.systemui.statusbar.phone.ui.StatusBarIconController
 import com.android.systemui.statusbar.phone.ui.TintedIconManager
 import com.android.systemui.statusbar.pipeline.battery.ui.composable.UnifiedBattery
 import com.android.systemui.statusbar.pipeline.battery.ui.viewmodel.BatteryViewModel
+import com.android.systemui.statusbar.pipeline.shared.domain.interactor.StatusBarBrightnessInteractor
 import com.android.systemui.statusbar.pipeline.shared.ui.binder.HomeStatusBarIconBlockListBinder
 import com.android.systemui.statusbar.pipeline.shared.ui.binder.HomeStatusBarTouchExclusionRegionBinder
 import com.android.systemui.statusbar.pipeline.shared.ui.binder.HomeStatusBarViewBinder
@@ -193,6 +194,7 @@ constructor(
     private val statusBarRegionSamplingViewModelFactory: StatusBarRegionSamplingViewModel.Factory,
     @DisplayAware private val statusBarContentInsetsViewModel: StatusBarContentInsetsViewModel,
     private val shadeWindowRootView: WindowRootView,
+    private val statusBarBrightnessInteractor: StatusBarBrightnessInteractor,
     private val island: Optional<StatusBarIsland>,
 ) {
     fun create(root: ViewGroup, andThen: (ViewGroup) -> Unit): ComposeView {
@@ -218,6 +220,7 @@ constructor(
                             StatusBarRoot(
                                 parent = root,
                                 shadeWindowRootView = shadeWindowRootView,
+                                statusBarBrightnessInteractor = statusBarBrightnessInteractor,
                                 statusBarViewModelFactory = homeStatusBarViewModelFactory,
                                 largeScreenStatusBarViewModelFactory =
                                     largeScreenStatusBarViewModelFactory,
@@ -274,6 +277,7 @@ constructor(
 fun StatusBarRoot(
     parent: ViewGroup,
     shadeWindowRootView: WindowRootView,
+    statusBarBrightnessInteractor: StatusBarBrightnessInteractor,
     statusBarViewModelFactory: HomeStatusBarViewModelFactory,
     largeScreenStatusBarViewModelFactory: LargeScreenStatusBarViewModel.Factory,
     statusBarViewBinder: HomeStatusBarViewBinder,
@@ -371,6 +375,9 @@ fun StatusBarRoot(
                         // display that the user is currently interacting with.
                         statusBarViewModel.onShadeExpansionIntent(position.x, size.width)
                     }
+                }
+                .thenIf(displayId == Display.DEFAULT_DISPLAY) {
+                    Modifier.slideToAdjustBrightness(statusBarBrightnessInteractor, touchSlop)
                 }
     ) {
         if (shouldShowAgentIconUi || StatusBarHeadline.isEnabled) {
