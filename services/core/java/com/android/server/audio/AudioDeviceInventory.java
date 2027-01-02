@@ -2987,6 +2987,41 @@ public class AudioDeviceInventory {
                     di.mDeviceType, di.mDeviceAddress, di.mDeviceName);
     }
 
+    /**
+     * Returns the first connected input or output device which address matches with the following
+     * order of preference: address, identity address, peer address.
+     */
+    /* package */ @Nullable AudioDeviceAttributes getConnectedDeviceForAddress(
+            @Nullable String address, boolean isInput) {
+        if (address == null) {
+            return null;
+        }
+        synchronized (mDevicesLock) {
+            for (DeviceInfo di : mConnectedDevices.values()) {
+                if (isInput == AudioSystem.isInputDevice(di.mDeviceType)
+                        && address.equals(di.mDeviceAddress)) {
+                    return di == null ? null : new AudioDeviceAttributes(
+                            di.mDeviceType, di.mDeviceAddress, di.mDeviceName);
+                }
+            }
+            for (DeviceInfo di : mConnectedDevices.values()) {
+                if (isInput == AudioSystem.isInputDevice(di.mDeviceType)
+                        && address.equals(di.mDeviceIdentityAddress)) {
+                    return di == null ? null : new AudioDeviceAttributes(
+                            di.mDeviceType, di.mDeviceAddress, di.mDeviceName);
+                }
+            }
+            for (DeviceInfo di : mConnectedDevices.values()) {
+                if (isInput == AudioSystem.isInputDevice(di.mDeviceType)
+                        && address.equals(di.mPeerDeviceAddress)) {
+                    return di == null ? null : new AudioDeviceAttributes(
+                            di.mDeviceType, di.mDeviceAddress, di.mDeviceName);
+                }
+            }
+        }
+        return null;
+    }
+
     @GuardedBy("mDevicesLock")
     private void makeLeAudioDeviceAvailable(
             AudioDeviceBroker.BtDeviceInfo btInfo, int streamType,

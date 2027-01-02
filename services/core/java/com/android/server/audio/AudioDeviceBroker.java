@@ -3283,6 +3283,17 @@ public class AudioDeviceBroker {
         return mDeviceInventory.findBtDeviceStateForAddress(address, deviceType);
     }
 
+    @Nullable
+    AudioDeviceAttributes getConnectedDeviceForAddress(
+            @NonNull String address, boolean isInput) {
+        return mDeviceInventory.getConnectedDeviceForAddress(address, isInput);
+    }
+
+    @Nullable
+    AudioDeviceAttributes getFirstConnectedDeviceAttributesOfTypes(Set<Integer> internalTypes) {
+        return mDeviceInventory.getFirstConnectedDeviceAttributesOfTypes(internalTypes);
+    }
+
     boolean hasAlwaysRingDevice() {
         return mDeviceInventory.hasAlwaysRingDevice();
     }
