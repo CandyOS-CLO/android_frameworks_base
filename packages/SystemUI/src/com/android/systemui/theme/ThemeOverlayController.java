@@ -67,6 +67,7 @@ import android.util.SparseIntArray;
 import androidx.annotation.NonNull;
 import androidx.annotation.VisibleForTesting;
 
+import com.android.internal.graphics.ColorUtils;
 import com.android.systemui.CoreStartable;
 import com.android.systemui.Dumpable;
 import com.android.systemui.broadcast.BroadcastDispatcher;
@@ -559,6 +560,20 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
                     }
                 },
                 UserHandle.USER_ALL);
+        mSecureSettings.registerContentObserverForUserSync(
+                Settings.Secure.CANDY_INK,
+                false,
+                new ContentObserver(mBgHandler) {
+                    @Override
+                    public void onChange(boolean selfChange, Collection<Uri> collection, int flags,
+                            int userId) {
+                        if (mCurrentUser == userId
+                                && mDeviceProvisionedController.isUserSetup(userId)) {
+                            reevaluateSystemTheme(true /* forceReload */);
+                        }
+                    }
+                },
+                UserHandle.USER_ALL);
         int userId = mCurrentUser;
         UiModeManager uiModeManager = mUiModeManagerProvider.forUser(UserHandle.of(userId));
         uiModeManager.addContrastChangeListener(mMainExecutor, mContrastChangeListener);
@@ -743,15 +758,39 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
         assignColorsToOverlay(mDynamicOverlay, dynamicColors);
     }
 
+    /**
+     * How far each dark surface role is pulled to black when the user wants true black. The steps
+     * between the roles stay, so that cards still stand out from what is behind them.
+     */
+    private static final Map<String, Float> INK_DEPTH = Map.of(
+            "background", 1f,
+            "surface", 1f,
+            "surface_dim", 1f,
+            "surface_container_lowest", 1f,
+            "surface_container_low", 0.55f,
+            "surface_container", 0.5f,
+            "surface_container_high", 0.34f,
+            "surface_container_highest", 0.24f,
+            "surface_bright", 0.3f);
+
+    private boolean isInkEnabled() {
+        return mSecureSettings.getIntForUser(Settings.Secure.CANDY_INK, 1, mCurrentUser) != 0;
+    }
+
     private void assignColorsToOverlay(FabricatedOverlay overlay,
             Map<String, DynamicColor> colors) {
+        final boolean ink = isInkEnabled();
         colors.forEach((name, color) -> {
             String prefix = "android:color/system_" + name;
 
             overlay.setResourceValue(prefix + "_light", TYPE_INT_COLOR_ARGB8,
                     color.getArgb(mLightColorScheme.getMaterialScheme()), null);
-            overlay.setResourceValue(prefix + "_dark", TYPE_INT_COLOR_ARGB8,
-                    color.getArgb(mDarkColorScheme.getMaterialScheme()), null);
+            int dark = color.getArgb(mDarkColorScheme.getMaterialScheme());
+            Float depth = ink ? INK_DEPTH.get(name) : null;
+            if (depth != null) {
+                dark = ColorUtils.blendARGB(dark, Color.BLACK, depth);
+            }
+            overlay.setResourceValue(prefix + "_dark", TYPE_INT_COLOR_ARGB8, dark, null);
         });
     }
 
