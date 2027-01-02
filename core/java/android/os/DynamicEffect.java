@@ -17,9 +17,11 @@
 
 package android.os;
 
+import android.annotation.FlaggedApi;
 import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.os.vibrator.Flags;
 import android.text.TextUtils;
 import android.util.Log;
 
@@ -211,6 +213,7 @@ public final class DynamicEffect extends VibrationEffect implements Parcelable {
     }
 
     /** RichTap effects have no event representation. */
+    @FlaggedApi(Flags.FLAG_COMPOSITION_API)
     @Override
     public @NonNull java.util.List<Event> getEvents() {
         throw new UnsupportedOperationException(
