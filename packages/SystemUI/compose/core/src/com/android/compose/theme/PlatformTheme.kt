@@ -24,7 +24,6 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LocalRippleThemeConfiguration
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.RippleDefaults
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -34,6 +33,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import com.android.app.tracing.TraceUtils
+import com.android.compose.candy.CandyLook
+import com.android.compose.candy.CandyMotionScheme
+import com.android.compose.candy.CandyShapes
 import com.android.compose.theme.AndroidColorScheme.Companion.color
 import com.android.compose.theme.typography.TypeScaleTokens
 import com.android.compose.theme.typography.TypefaceNames
@@ -50,6 +52,7 @@ import com.android.systemui.Flags.enableMaterialFocusRings
 @Composable
 fun PlatformTheme(isDarkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     val context = LocalContext.current
+    CandyLook.start(context)
 
     // Force recreate the color schemes if the theme might have changed.
     val currentAssetsSeq = LocalConfiguration.current.assetsSeq
@@ -87,7 +90,8 @@ fun PlatformTheme(isDarkTheme: Boolean = isSystemInDarkTheme(), content: @Compos
     MaterialTheme(
         colorScheme = colorScheme,
         typography = typography,
-        motionScheme = ExpressiveMotionScheme,
+        motionScheme = CandyMotionScheme.of(CandyLook.motion),
+        shapes = CandyShapes.Scale,
     ) {
         CompositionLocalProvider(
             LocalAndroidColorScheme provides androidColorScheme,
@@ -123,5 +127,3 @@ private fun platformColorScheme(isDarkTheme: Boolean, context: Context): ColorSc
             )
     }
 }
-
-private val ExpressiveMotionScheme = MotionScheme.expressive()
