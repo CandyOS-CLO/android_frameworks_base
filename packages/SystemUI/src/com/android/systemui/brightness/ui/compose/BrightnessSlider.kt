@@ -31,6 +31,7 @@ import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -44,7 +45,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RippleDefaults.InsetFocusRingRippleThemeConfiguration
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderColors
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -88,6 +88,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.app.tracing.coroutines.launchTraced as launch
+import com.android.compose.candy.CandyTrack
 import com.android.compose.lifecycle.DisposableEffectWithLifecycle
 import com.android.compose.modifiers.padding
 import com.android.compose.modifiers.sliderPercentage
@@ -451,9 +452,9 @@ data class BrightnessSliderDimensions(
                 iconSize = DpSize(28.dp, 28.dp),
                 thumbHeight = 52.dp,
                 thumbWidth = 4.dp,
-                trackHeight = 40.dp,
+                trackHeight = 52.dp,
                 verticalPadding = 6.dp,
-                backgroundRoundedCorner = 24.dp,
+                backgroundRoundedCorner = 28.dp,
                 backgroundFrameWidth = 10.dp,
                 backgroundFrameHeight = 6.dp,
             )
@@ -513,14 +514,8 @@ fun BrightnessSliderContent(
         onValueChangeFinished = onValueChangeFinished,
         modifier = modifier,
         interactionSource = interactionSource,
-        thumb = {
-            SliderDefaults.Thumb(
-                interactionSource = interactionSource,
-                enabled = enabled,
-                thumbSize = DpSize(dimensions.thumbWidth, dimensions.thumbHeight),
-                colors = colors,
-            )
-        },
+        // The surface of the syrup is the thumb.
+        thumb = { Spacer(Modifier.size(0.dp)) },
         track = { sliderState ->
             var showIconActive by remember { mutableStateOf(true) }
             val iconActiveAlphaAnimatable = remember {
@@ -549,8 +544,14 @@ fun BrightnessSliderContent(
                 }
             }
 
-            SliderDefaults.Track(
-                sliderState = sliderState,
+            CandyTrack(
+                fraction = { sliderState.coercedValueAsFraction },
+                activeColor =
+                    if (enabled) colors.activeTrackColor else colors.disabledActiveTrackColor,
+                inactiveColor =
+                    if (enabled) colors.inactiveTrackColor else colors.disabledInactiveTrackColor,
+                interactionSource = interactionSource,
+                cornerSize = SliderTrackRoundedCorner,
                 modifier =
                     Modifier.motionTestValues {
                             iconActiveAlphaAnimatable.value exportAs
@@ -593,21 +594,17 @@ fun BrightnessSliderContent(
                                     iconActiveAlphaAnimatable.value,
                                 )
                             }
-                        },
-                trackCornerSize = SliderTrackRoundedCorner,
-                trackInsideCornerSize = 2.dp,
-                drawStopIndicator = null,
-                thumbTrackGapSize = ThumbTrackGapSize,
-                colors = colors,
+                        }
+                        .fillMaxWidth(),
             )
         },
     )
 }
 
 private object InternalDimensions {
-    val SliderTrackRoundedCorner = 12.dp
-    val IconPadding = 6.dp
-    val ThumbTrackGapSize = 6.dp
+    val SliderTrackRoundedCorner = 22.dp
+    val IconPadding = 10.dp
+    val ThumbTrackGapSize = 0.dp
 }
 
 private object AnimationSpecs {

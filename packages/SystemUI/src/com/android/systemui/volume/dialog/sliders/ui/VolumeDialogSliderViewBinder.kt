@@ -20,6 +20,7 @@ import android.view.View
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -33,7 +34,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.theme.PlatformTheme
@@ -189,17 +189,13 @@ private fun VolumeDialogSlider(
                     )
                 },
                 trackSize = dimensions.trackSize,
+                trackCornerSize = dimensions.trackCornerSize,
+                thumbTrackGapSize = 0.dp,
+                syrupInteractionSource = interactionSource,
             )
         },
-        thumb = { sliderState, interactions ->
-            SliderDefaults.Thumb(
-                sliderState = sliderState,
-                interactionSource = interactions,
-                enabled = !sliderStateModel.isDisabled,
-                colors = colors,
-                thumbSize = DpSize(dimensions.thumbWidth, dimensions.thumbHeight),
-            )
-        },
+        // The surface of the syrup is the thumb.
+        thumb = { _, _ -> Spacer(Modifier.size(0.dp)) },
         accessibilityParams = AccessibilityParams(contentDescription = sliderStateModel.label),
         modifier =
             modifier.pointerInput(Unit) {
@@ -217,25 +213,22 @@ private fun VolumeDialogSlider(
 
 data class VolumeSliderDimensions(
     val iconSize: Dp,
-    val thumbHeight: Dp,
-    val thumbWidth: Dp,
     val trackSize: Dp,
+    val trackCornerSize: Dp,
 ) {
     companion object {
         val Vertical =
             VolumeSliderDimensions(
-                iconSize = 20.dp,
-                thumbWidth = 52.dp,
-                thumbHeight = 4.dp,
-                trackSize = 40.dp,
+                iconSize = 22.dp,
+                trackSize = 52.dp,
+                trackCornerSize = 24.dp,
             )
 
         val Horizontal =
             VolumeSliderDimensions(
                 iconSize = 24.dp,
-                thumbHeight = 40.dp,
-                thumbWidth = 3.dp,
-                trackSize = 32.dp,
+                trackSize = 40.dp,
+                trackCornerSize = 20.dp,
             )
     }
 }

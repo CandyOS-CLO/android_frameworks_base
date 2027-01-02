@@ -60,8 +60,8 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.scan
 
-private const val SPRING_STIFFNESS = 700f
-private const val SPRING_DAMPING_RATIO = 0.9f
+private const val SPRING_STIFFNESS = 520f
+private const val SPRING_DAMPING_RATIO = 0.8f
 
 private const val FRACTION_HIDE = 0f
 private const val FRACTION_SHOW = 1f

@@ -18,7 +18,10 @@ package com.android.systemui.volume.dialog.sliders.ui.compose
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -45,6 +48,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastFirst
+import com.android.compose.candy.CandyTrack
 import kotlin.math.min
 
 @Composable
@@ -59,6 +63,8 @@ fun SliderTrack(
     trackInsideCornerSize: Dp = 2.dp,
     trackSize: Dp = 40.dp,
     isVertical: Boolean = false,
+    /** Set to fill the track like a [CandyTrack]. Such a track needs no thumb. */
+    syrupInteractionSource: InteractionSource? = null,
     activeTrackStartIcon: (@Composable BoxScope.(iconsState: SliderIconsState) -> Unit)? = null,
     activeTrackEndIcon: (@Composable BoxScope.(iconsState: SliderIconsState) -> Unit)? = null,
     inactiveTrackStartIcon: (@Composable BoxScope.(iconsState: SliderIconsState) -> Unit)? = null,
@@ -77,25 +83,48 @@ fun SliderTrack(
     Layout(
         measurePolicy = measurePolicy,
         content = {
-            SliderDefaults.Track(
-                sliderState = sliderState,
-                colors = colors,
-                enabled = isEnabled,
-                trackCornerSize = trackCornerSize,
-                trackInsideCornerSize = trackInsideCornerSize,
-                drawStopIndicator = null,
-                thumbTrackGapSize = thumbTrackGapSize,
-                drawTick = { _, _ -> },
-                modifier =
-                    Modifier.then(
-                            if (isVertical) {
-                                Modifier.width(trackSize)
-                            } else {
-                                Modifier.height(trackSize)
-                            }
-                        )
-                        .layoutId(Contents.Track),
-            )
+            if (syrupInteractionSource != null) {
+                CandyTrack(
+                    fraction = { sliderState.coercedValueAsFraction },
+                    activeColor =
+                        if (isEnabled) colors.activeTrackColor else colors.disabledActiveTrackColor,
+                    inactiveColor =
+                        if (isEnabled) colors.inactiveTrackColor
+                        else colors.disabledInactiveTrackColor,
+                    interactionSource = syrupInteractionSource,
+                    isVertical = isVertical,
+                    cornerSize = trackCornerSize,
+                    modifier =
+                        Modifier.then(
+                                if (isVertical) {
+                                    Modifier.width(trackSize).fillMaxHeight()
+                                } else {
+                                    Modifier.height(trackSize).fillMaxWidth()
+                                }
+                            )
+                            .layoutId(Contents.Track),
+                )
+            } else {
+                SliderDefaults.Track(
+                    sliderState = sliderState,
+                    colors = colors,
+                    enabled = isEnabled,
+                    trackCornerSize = trackCornerSize,
+                    trackInsideCornerSize = trackInsideCornerSize,
+                    drawStopIndicator = null,
+                    thumbTrackGapSize = thumbTrackGapSize,
+                    drawTick = { _, _ -> },
+                    modifier =
+                        Modifier.then(
+                                if (isVertical) {
+                                    Modifier.width(trackSize)
+                                } else {
+                                    Modifier.height(trackSize)
+                                }
+                            )
+                            .layoutId(Contents.Track),
+                )
+            }
 
             TrackIcon(
                 icon = activeTrackStartIcon,
