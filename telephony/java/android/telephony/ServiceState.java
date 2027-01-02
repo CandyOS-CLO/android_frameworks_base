@@ -1785,8 +1785,6 @@ public class ServiceState implements Parcelable {
     }
 
     @Hide
-    /** @hide */
-    @Hide
     public static boolean isPsTech(int radioTechnology) {
         return radioTechnology == RIL_RADIO_TECHNOLOGY_LTE ||
                 radioTechnology == RIL_RADIO_TECHNOLOGY_LTE_CA ||
