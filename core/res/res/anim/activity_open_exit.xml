@@ -35,7 +35,7 @@
         android:fillEnabled="true"
         android:fillBefore="true"
         android:fillAfter="true"
-        android:interpolator="@interpolator/fast_out_extra_slow_in"
+        android:interpolator="@interpolator/candy_glide"
         android:startOffset="0"
         android:duration="450" />
 
@@ -48,7 +48,7 @@
         android:toExtendTop="0"
         android:toExtendRight="96dp"
         android:toExtendBottom="0"
-        android:interpolator="@interpolator/fast_out_extra_slow_in"
+        android:interpolator="@interpolator/candy_glide"
         android:startOffset="0"
         android:duration="450" />
 </set>
