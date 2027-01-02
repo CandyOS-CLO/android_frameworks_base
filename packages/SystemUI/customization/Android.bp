@@ -42,6 +42,7 @@ android_library {
         "jsr330",
         "kotlinx_coroutines",
         "monet",
+        "monet-host",
     ],
     libs: [
         // Keep android-specific libraries as libs instead of static_libs, so that they don't break
