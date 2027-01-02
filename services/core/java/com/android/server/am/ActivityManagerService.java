@@ -21494,6 +21494,42 @@ public class ActivityManagerService extends IActivityManager.Stub
         }
 
         @Override
+        public void batchSetOomAdj(ArrayList<ProcessRecordInternal> procsToOomAdj,
+                @Nullable ProcessRecordInternal homeProcess) {
+            ProcessList.sHomePid = homeProcess != null ? homeProcess.getPid() : -1;
+            final QtiBackgroundManager backgroundManager = QtiBackgroundManager.getInstance();
+            if (backgroundManager.useAppKeepaliveManager()) {
+                ProcessList.batchSetOomAdjExt(procsToOomAdj,
+                        backgroundManager.getProcsKeepaliveWeight(procsToOomAdj));
+            } else {
+                batchSetOomAdj(procsToOomAdj);
+            }
+        }
+
+        @Override
+        public void setOomAdj(ProcessRecordInternal app, boolean forLmkdOnly) {
+            final QtiBackgroundManager backgroundManager = QtiBackgroundManager.getInstance();
+            if (backgroundManager.useAppKeepaliveManager()) {
+                ProcessList.setOomAdjExt(app.getPid(), app.uid, app.getCurAdj(),
+                        backgroundManager.getProcKeepaliveWeight(app), forLmkdOnly);
+            } else {
+                setOomAdj(app.getPid(), app.uid, app.getCurAdj(), forLmkdOnly);
+            }
+        }
+
+        @Override
+        public boolean handleProcessGroupMessage(Message msg) {
+            return QtiBackgroundManager.getInstance().handleProcessGroupMessage(msg);
+        }
+
+        @Override
+        public void onSchedGroupTransition(ProcessRecordInternal app,
+                @SchedGroup int oldSchedGroup, @SchedGroup int curSchedGroup, Handler handler) {
+            QtiBackgroundManager.getInstance().handleSchedGroupTransition(app, oldSchedGroup,
+                    curSchedGroup, handler);
+        }
+
+        @Override
         public void onProcessFreezabilityChanged(@NonNull ProcessRecordInternal appInternal,
                 boolean freezePolicy, @OomAdjReason int oomAdjReason, boolean immediate,
                 @OomAdjust int oldOomAdj, @OomAdjust int newOomAdj) {

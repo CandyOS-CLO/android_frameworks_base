@@ -79,10 +79,6 @@ import static android.os.Process.THREAD_GROUP_RESTRICTED;
 import static android.os.Process.THREAD_GROUP_TOP_APP;
 import static android.os.Process.THREAD_PRIORITY_DISPLAY;
 import static android.os.Process.THREAD_PRIORITY_TOP_APP_BOOST;
-import static android.os.Process.setProcessGroup;
-// QTI_BEGIN: 2020-04-03: Core: cgroup follow for procs in the same cgroup.procs
-import static android.os.Process.setCgroupProcsProcessGroup;
-// QTI_END: 2020-04-03: Core: cgroup follow for procs in the same cgroup.procs
 
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessStateChangedEvent.CPU_TIME_REASONS;
 import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessStateChangedEvent.CUR_CAPABILITY_FLAGS;
@@ -160,6 +156,7 @@ import android.app.ApplicationExitInfo;
 import android.content.Context;
 import android.net.NetworkPolicyManager;
 import android.os.Handler;
+import android.os.Message;
 import android.os.Process;
 import android.os.SystemClock;
 import android.util.ArraySet;
@@ -178,10 +175,7 @@ import com.android.internal.dev.perfetto.sdk.PerfettoTrace;
 import com.android.internal.dev.perfetto.sdk.PerfettoTrackEventBuilder;
 import com.android.server.ServiceThread;
 import com.android.server.am.ActivityManagerServiceDumpProcessesProto;
-import com.android.server.am.EventLogTags;
 import com.android.server.am.Flags;
-import com.android.server.am.ProcessList;
-import com.android.server.am.QtiBackgroundManager;
 import com.android.server.am.psc.Constants.OomAdjust;
 import com.android.server.am.psc.Constants.SchedGroup;
 import com.android.server.am.psc.ProcessGraph.ProcessNode;
@@ -474,6 +468,41 @@ public abstract class OomAdjuster {
 
         /** Sets the OOM adjustment score for a single process. */
         void setOomAdj(int pid, int uid, @OomAdjust int adj, boolean forLmkdOnly);
+
+        /**
+         * Sets the OOM adjustment scores for a list of processes, for clients that also need to
+         * know the current home process.
+         */
+        default void batchSetOomAdj(ArrayList<ProcessRecordInternal> procsToOomAdj,
+                @Nullable ProcessRecordInternal homeProcess) {
+            batchSetOomAdj(procsToOomAdj);
+        }
+
+        /** Sets the current OOM adjustment score of a process. */
+        default void setOomAdj(ProcessRecordInternal app, boolean forLmkdOnly) {
+            setOomAdj(app.getPid(), app.uid, app.getCurAdj(), forLmkdOnly);
+        }
+
+        /**
+         * Lets the client component handle a message sent to the process group handler.
+         *
+         * @return True if the message was handled and no process group should be set for it.
+         */
+        default boolean handleProcessGroupMessage(Message msg) {
+            return false;
+        }
+
+        /**
+         * Notifies when a process has moved from one scheduling group to another.
+         *
+         * @param app The application process whose scheduling group changed.
+         * @param oldSchedGroup The previous scheduling group.
+         * @param curSchedGroup The new scheduling group.
+         * @param handler The process group handler, for follow-up work.
+         */
+        default void onSchedGroupTransition(ProcessRecordInternal app,
+                @SchedGroup int oldSchedGroup, @SchedGroup int curSchedGroup, Handler handler) {
+        }
 
         /**
          * Notifies the client component to evaluate and apply process freeze state changes.
@@ -841,7 +870,7 @@ public abstract class OomAdjuster {
         }
 
         mProcessGroupHandler = new Handler(adjusterThread.getLooper(), msg -> {
-            if (QtiBackgroundManager.getInstance().handleProcessGroupMessage(msg)) {
+            if (mCallback.handleProcessGroupMessage(msg)) {
                 return true;
             }
             final int group = msg.what;
@@ -1476,15 +1505,7 @@ public abstract class OomAdjuster {
         }
 
         if (!mProcsToOomAdj.isEmpty()) {
-            final ProcessRecordInternal homeProc = mGlobalState.getHomeProcess();
-            ProcessList.sHomePid = homeProc != null ? homeProc.getPid() : -1;
-            if (QtiBackgroundManager.getInstance().useAppKeepaliveManager()) {
-                ArrayList<Integer> weights =
-                    QtiBackgroundManager.getInstance().getProcsKeepaliveWeight(mProcsToOomAdj);
-                ProcessList.batchSetOomAdjExt(mProcsToOomAdj, weights);
-            } else {
-                mCallback.batchSetOomAdj(mProcsToOomAdj);
-            }
+            mCallback.batchSetOomAdj(mProcsToOomAdj, mGlobalState.getHomeProcess());
             mProcsToOomAdj.clear();
         }
 
@@ -2458,23 +2479,11 @@ public abstract class OomAdjuster {
             if (isBatchingOomAdj) {
                 mProcsToOomAdj.add(state);
             } else {
-                if (QtiBackgroundManager.getInstance().useAppKeepaliveManager()) {
-                    int weight =
-                        QtiBackgroundManager.getInstance().getProcKeepaliveWeight(state);
-                    boolean forLmkdOnly = state.isZramWrittenBack();
-                    ProcessList.setOomAdjExt(
-                            state.getPid(), state.uid, state.getCurAdj(), weight, forLmkdOnly);
-// QTI_BEGIN: 2025-07-03: Core: framework_base: Extend LMK_PROCPRIO Payload for AMS-LMKD Communication
-                } else {
-// QTI_END: 2025-07-03: Core: framework_base: Extend LMK_PROCPRIO Payload for AMS-LMKD Communication
-                    boolean forLmkdOnly = false;
-                    if (state.isZramWrittenBack()) {
-                        forLmkdOnly = true;
-                    }
-                    mCallback.setOomAdj(state.getPid(), state.uid, state.getCurAdj(), forLmkdOnly);
-// QTI_BEGIN: 2025-07-03: Core: framework_base: Extend LMK_PROCPRIO Payload for AMS-LMKD Communication
+                boolean forLmkdOnly = false;
+                if (state.isZramWrittenBack()) {
+                    forLmkdOnly = true;
                 }
-// QTI_END: 2025-07-03: Core: framework_base: Extend LMK_PROCPRIO Payload for AMS-LMKD Communication
+                mCallback.setOomAdj(state, forLmkdOnly);
             }
 
             if (reportDebugMsgs) {
@@ -2583,8 +2592,8 @@ public abstract class OomAdjuster {
                 }
             }
 
-            QtiBackgroundManager.getInstance().handleSchedGroupTransition(state,
-                    oldSchedGroup, curSchedGroup, mProcessGroupHandler);
+            mCallback.onSchedGroupTransition(state, oldSchedGroup, curSchedGroup,
+                    mProcessGroupHandler);
         }
         if (state.getHasRepForegroundActivities() != state.getHasForegroundActivities()) {
             state.setRepForegroundActivities(state.getHasForegroundActivities());
