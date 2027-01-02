@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2027 CandyOS
+     SPDX-License-Identifier: Apache-2.0
+-->
+<!-- A spring let go from rest: fast away, 4 percent past the end, then back to it. -->
+<pathInterpolator xmlns:android="http://schemas.android.com/apk/res/android"
+    android:pathData="M 0,0 C 0.10,0.05 0.20,0.72 0.38,0.97 C 0.48,1.08 0.60,1.04 0.72,1.008 C 0.82,0.992 0.92,1.0 1,1" />
