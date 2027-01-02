@@ -94,7 +94,9 @@ fun SystemStatusIcons(
                                     modifier =
                                         Modifier.size(
                                             dimensionResource(R.dimen.network_traffic_width),
-                                            dimensionResource(R.dimen.status_bar_icon_container_height),
+                                            dimensionResource(
+                                                R.dimen.status_bar_icon_container_height
+                                            ),
                                         ),
                                     update = {
                                         it.text = iconViewModel.label

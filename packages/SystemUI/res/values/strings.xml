@@ -3701,6 +3701,9 @@
     <!-- Quick settings tile for toggling mobile data [CHAR LIMIT=20] -->
     <string name="mobile_data">Mobile data</string>
 
+    <!-- Unit under the network speed in the status bar. Very little room. [CHAR LIMIT=4] -->
+    <string name="status_bar_network_traffic_unit"><xliff:g name="unit" example="MB">%1$s</xliff:g>/s</string>
+
     <!-- Quick settings tile secondary label with today's data usage before the network name. ^1 is the usage, such as "1.2 GB", and ^2 the network name. [CHAR LIMIT=NONE] -->
     <string name="quick_settings_data_usage_label">^1 \u00b7 ^2</string>
 

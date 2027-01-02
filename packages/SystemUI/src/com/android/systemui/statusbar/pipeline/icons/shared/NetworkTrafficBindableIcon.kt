@@ -10,6 +10,7 @@ import android.os.SystemClock
 import android.provider.Settings
 import android.text.SpannableStringBuilder
 import android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+import android.text.format.Formatter
 import android.text.style.RelativeSizeSpan
 import android.util.TypedValue
 import android.view.Gravity
@@ -19,6 +20,7 @@ import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.lifecycle.Lifecycle
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.lifecycle.repeatWhenAttached
 import com.android.systemui.power.domain.interactor.PowerInteractor
@@ -32,7 +34,6 @@ import com.android.systemui.statusbar.pipeline.shared.ui.binder.ModernStatusBarV
 import com.android.systemui.statusbar.pipeline.shared.ui.binder.ModernStatusBarViewVisibilityHelper
 import com.android.systemui.statusbar.pipeline.shared.ui.view.ModernStatusBarView
 import com.android.systemui.utils.lifecycle.repeatOnLifecycle
-import java.text.DecimalFormat
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -46,6 +47,7 @@ import kotlinx.coroutines.flow.transformLatest
 class NetworkTrafficBindableIcon
 @Inject
 constructor(
+    @Application private val context: Context,
     settings: SecureSettingsRepository,
     connectivity: ConnectivityRepository,
     power: PowerInteractor,
@@ -66,7 +68,7 @@ constructor(
             }
             .distinctUntilChanged()
             .transformLatest<Boolean?, CharSequence?> { autoHide ->
-                emit(if (autoHide == false) formatSpeed(0.0) else null)
+                emit(if (autoHide == false) formatSpeed(0) else null)
                 if (autoHide == null) return@transformLatest
 
                 var rx = TrafficStats.getTotalRxBytes()
@@ -78,14 +80,18 @@ constructor(
                     val nextTx = TrafficStats.getTotalTxBytes()
                     val now = SystemClock.elapsedRealtime()
                     val bytes = maxOf(0L, nextRx - rx, nextTx - tx)
-                    val rate = bytes * 1000.0 / (now - time).coerceAtLeast(1)
+                    val rate = bytes * 1000 / (now - time).coerceAtLeast(1)
                     rx = nextRx
                     tx = nextTx
                     time = now
                     emit(if (autoHide && rate < KB) null else formatSpeed(rate))
                 }
             }
-            .stateIn(backgroundScope, SharingStarted.WhileSubscribed(replayExpirationMillis = 0), null)
+            .stateIn(
+                backgroundScope,
+                SharingStarted.WhileSubscribed(replayExpirationMillis = 0),
+                null,
+            )
 
     override val initializer = ModernStatusBarViewCreator { context ->
         val view = ModernStatusBarView(context, null)
@@ -133,27 +139,25 @@ constructor(
         }
     }
 
-    private fun formatSpeed(bytesPerSecond: Double): CharSequence {
-        val (value, unit) =
-            when {
-                bytesPerSecond >= 1000 * MB -> bytesPerSecond / GB to "GB/S"
-                bytesPerSecond >= 1000 * KB -> bytesPerSecond / MB to "MB/S"
-                else -> bytesPerSecond / KB to "KB/S"
-            }
-        val pattern = when {
-            value >= 100 -> "0"
-            value >= 10 -> "0.0"
-            else -> "0.00"
-        }
-        return SpannableStringBuilder(DecimalFormat(pattern).format(value))
+    private fun formatSpeed(bytesPerSecond: Long): CharSequence {
+        val resources = context.resources
+        val speed =
+            Formatter.formatBytes(
+                resources,
+                bytesPerSecond,
+                Formatter.FLAG_IEC_UNITS or Formatter.FLAG_SHORTER,
+            )
+        return SpannableStringBuilder(speed.value)
             .append('\n')
-            .append(unit, RelativeSizeSpan(0.6f), SPAN_EXCLUSIVE_EXCLUSIVE)
+            .append(
+                resources.getString(R.string.status_bar_network_traffic_unit, speed.units),
+                RelativeSizeSpan(0.6f),
+                SPAN_EXCLUSIVE_EXCLUSIVE,
+            )
     }
 
     private companion object {
         const val KB = 1024
-        const val MB = KB * 1024
-        const val GB = MB * 1024
     }
 }
 
