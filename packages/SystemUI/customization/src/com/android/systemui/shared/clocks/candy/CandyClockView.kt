@@ -44,7 +44,7 @@ class CandyClockView(context: Context, private val isLarge: Boolean) : View(cont
 
     private val textPaint =
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = Typeface.create(Typeface.create(FONT_FAMILY, Typeface.NORMAL), 800, false)
+            typeface = Typeface.create(Typeface.create(FONT_FAMILY, Typeface.NORMAL), 700, false)
             textSize = DEFAULT_TEXT_SIZE_DP * resources.displayMetrics.density
         }
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
@@ -320,7 +320,7 @@ class CandyClockView(context: Context, private val isLarge: Boolean) : View(cont
 
     companion object {
         /** In the product partition. The platform falls back to its own font without it. */
-        private const val FONT_FAMILY = "urbanist"
+        private const val FONT_FAMILY = "inter-display"
         private const val DEFAULT_TEXT_SIZE_DP = 86f
         private const val CAPTION_TEXT_SIZE_SP = 16f
         private const val CHANGE_DURATION_MS = 640L

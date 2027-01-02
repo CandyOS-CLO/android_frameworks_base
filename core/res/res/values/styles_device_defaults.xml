@@ -504,7 +504,7 @@ easier.
     </style>
 
     <style name="TextAppearance.DeviceDefault.AppLock.Subtitle" parent="TextAppearance.DeviceDefault">
-        <item name="fontFamily">google-sans</item>
+        <item name="fontFamily">@string/config_headlineFontFamily</item>
         <item name="textColor">@color/materialColorPrimary</item>
         <item name="textSize">@dimen/app_lock_font_size_medium</item>
         <item name="textFontWeight">@integer/app_lock_font_weight_medium</item>

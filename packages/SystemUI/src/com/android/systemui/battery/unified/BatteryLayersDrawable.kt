@@ -17,6 +17,7 @@
 package com.android.systemui.battery.unified
 
 import android.content.Context
+import android.content.res.Resources
 import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Rect
@@ -292,7 +293,12 @@ class BatteryLayersDrawable(
     }
 
     companion object {
-        private val PercentFont = Typeface.create("google-sans", Typeface.BOLD)
+        private val PercentFont =
+            Typeface.create(
+                Resources.getSystem()
+                    .getString(com.android.internal.R.string.config_headlineFontFamily),
+                Typeface.BOLD,
+            )
 
         /**
          * Think of this like the `android:<attr>` values in a drawable.xml file. [Metrics] defines
