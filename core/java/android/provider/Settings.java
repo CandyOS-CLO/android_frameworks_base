@@ -6790,7 +6790,6 @@ public final class Settings {
          *    1 - Show icon
          * @hide
          */
-        @Readable
         public static final String SHOW_BATTERY_ICON = "status_bar_show_battery_icon";
 
         /**
@@ -6966,7 +6965,6 @@ public final class Settings {
          * 4: da-dzzz-da
          * @hide
          */
-        @Readable
         public static final String RINGTONE_VIBRATION_PATTERN = "ringtone_vibration_pattern";
 
         /**
@@ -6977,7 +6975,6 @@ public final class Settings {
          * 3: da-da
          * @hide
          */
-        @Readable
         public static final String NOTIFICATION_VIBRATION_PATTERN = "notification_vibration_pattern";
 
         /**
